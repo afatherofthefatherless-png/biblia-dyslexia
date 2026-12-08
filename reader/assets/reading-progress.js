@@ -352,7 +352,8 @@ var COUNTS = [["Genesis",[31,25,24,26,32,22,24,22,29,32,32,20,18,24,21,16,27,33,
     if (/auth\/unauthorized-domain|unauthorized-domain/i.test(code + ' ' + text)) {
       return 'This site address is not yet allowed for sign-in. Progress is still saved on this device.';
     }
-    if (/PERMISSION_DENIED|permission-denied/i.test(code + ' ' + text)) {
+    /* Database reads reject with message "Permission denied" (no code), so allow a space too. */
+    if (/PERMISSION[_ -]DENIED/i.test(code + ' ' + text)) {
       return 'Signed in, but the shared copy could not be saved yet. Progress is still saved on this device.';
     }
     if (/auth\/popup-blocked/i.test(code)) return 'The Google window was blocked. Trying another way…';

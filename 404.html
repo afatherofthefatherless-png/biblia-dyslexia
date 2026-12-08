@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Page not found</title><link rel="icon" href="/assets/logo/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/assets/logo/sword-diagonal-32.png"><link rel="icon" type="image/png" sizes="64x64" href="/assets/logo/sword-diagonal-64.png"><link rel="apple-touch-icon" href="/assets/logo/apple-touch-icon.png">
 <script>
 (function () {
@@ -18,7 +19,7 @@
     return;
   }
   if (m && ["home","record","stitch","xref"].indexOf(m[1].toLowerCase()) === -1) {
-    var d = ROOT + "/" + m[1].toLowerCase() + "/";
+    var d = ROOT + "/reader/" + m[1].toLowerCase() + "/";
     if (m[2]) d += m[2] + "/";
     if (m[3]) d += "#" + m[3];
     location.replace(d + location.search);
@@ -26,9 +27,20 @@
   }
 })();
 </script>
+<style>
+@font-face{font-family:"OpenDyslexic";font-weight:400;font-style:normal;src:url("/fonts/opendyslexic-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"OpenDyslexic";font-weight:700;font-style:normal;src:url("/fonts/opendyslexic-latin-700-normal.woff2") format("woff2")}
+body{margin:0;background:#000;color:#fff;font-family:"OpenDyslexic",sans-serif;font-size:1.25rem;line-height:1.6;letter-spacing:.04em}
+.nf{max-width:34rem;margin:0 auto;padding:48px 24px;text-align:center}
+.nf h1{font-weight:700;font-size:2rem}
+.nf-btn{display:inline-block;min-height:44px;padding:12px 24px;border:2px solid #fff;border-radius:8px;color:#fff;text-decoration:none;font-weight:700}
+</style>
 </head>
-<body style="background:#000;color:#fff;font-family:sans-serif;padding:24px">
-<p>That page was not found.</p>
-<p><a href="/" style="color:#fff">Open Biblia Dyslexia</a></p>
+<body>
+<main class="nf">
+<h1>Page not found</h1>
+<p>That page is not here. The Bible is.</p>
+<p><a class="nf-btn" href="/reader/">Open Biblia Dyslexia</a></p>
+</main>
 </body>
 </html>

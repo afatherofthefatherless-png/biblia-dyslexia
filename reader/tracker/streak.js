@@ -43,6 +43,8 @@
   var fbReady = null;
   var cloudBlocked = false;
   var saveTimer = null;
+  var cloudMerged = false;   /* no streak cloud write until this sign-in's cloud copy has been read */
+  var cloudReadOk = false;   /* the last cloud read of the streak succeeded (missing node counts as ok) */
   var paintTestTimer = null;
   var memoryState = Lib.emptyState();
   var storageOK = true;
@@ -323,10 +325,12 @@
     if (!path || !loadFirebase.dbMod || skipCloud) return Promise.resolve(null);
     return loadFirebase.dbMod.get(loadFirebase.dbMod.ref(loadFirebase.db, path)).then(function (snap) {
       cloudBlocked = false;
+      cloudReadOk = true;
       return snap.exists() ? snap.val() : null;
     }).catch(function (err) {
       var text = String((err && (err.code || err.message)) || err || '');
-      if (/PERMISSION_DENIED|permission-denied/i.test(text)) cloudBlocked = true;
+      if (/PERMISSION[_ -]DENIED/i.test(text)) cloudBlocked = true;
+      cloudReadOk = false;
       return null;
     });
   }
@@ -340,25 +344,35 @@
       cloudBlocked = false;
     }).catch(function (err) {
       var text = String((err && (err.code || err.message)) || err || '');
-      if (/PERMISSION_DENIED|permission-denied/i.test(text)) cloudBlocked = true;
+      if (/PERMISSION[_ -]DENIED/i.test(text)) cloudBlocked = true;
     });
   }
 
   function scheduleCloudSave(state) {
     if (!isSignedIn() || skipCloud || forcedSignedIn === true && !fbUser) return;
-    if (!fbUser) return;
+    if (!fbUser || !cloudMerged) return;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () { cloudPut(state); }, 400);
+    /* Read the latest local state when the timer fires, never a stale copy captured earlier. */
+    saveTimer = setTimeout(function () { cloudPut(loadLocal()); }, 400);
   }
 
   function onSignedInChanged() {
+    cloudMerged = false;
+    clearTimeout(saveTimer);
     if (!isSignedIn()) {
       paint(loadLocal());
       return;
     }
     var local = loadLocal();
     local = applyMarks(local);
+    cloudReadOk = false;
     cloudGet().then(function (cloud) {
+      if (!cloudReadOk) {
+        /* The cloud copy could not be read (denied, offline, network error): keep it untouched.
+           This device shows its own streak; it saves to the cloud only after a later read succeeds. */
+        paint(local);
+        return;
+      }
       var merged = mergeStates(local, cloud);
       merged = Lib.computeFromDates(merged.dates, todayUK());
       merged.chapterSnapshot = local.chapterSnapshot;
@@ -367,7 +381,8 @@
         merged.bestStart = local.bestStart;
       }
       saveLocal(merged);
-      return cloudPut(merged).then(function () { paint(merged); });
+      clearTimeout(saveTimer);
+      return cloudPut(merged).then(function () { cloudMerged = true; paint(merged); });
     });
   }
 

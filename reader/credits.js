@@ -5,7 +5,7 @@
   'use strict';
 
   var MARK = 'bd-credits-v1';
-  var LICENSE_HREF = '/streak-test/LICENSE-ARMORER.txt';
+  var LICENSE_HREF = '/reader/LICENSE-ARMORER.txt';
   var ARMORER_HREF = 'https://armorer.io';
 
   function kjvLine() {
