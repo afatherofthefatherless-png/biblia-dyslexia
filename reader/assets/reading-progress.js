@@ -341,7 +341,6 @@ var COUNTS = [["Genesis",[31,25,24,26,32,22,24,22,29,32,32,20,18,24,21,16,27,33,
     appId: '1:577346979030:web:014b5407d905fedd9cb577'
   };
   var FB_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
-  var EMAIL_LINK_KEY = 'biblia-dyslexia-email-for-link';
   var fbApp = null, fbAuth = null, fbDb = null, fbUser = null, fbReady = null, cloudTimer = null, lastAuthError = '';
 
   function authMessage(err) {
@@ -356,11 +355,6 @@ var COUNTS = [["Genesis",[31,25,24,26,32,22,24,22,29,32,32,20,18,24,21,16,27,33,
     if (/PERMISSION_DENIED|permission-denied/i.test(code + ' ' + text)) {
       return 'Signed in, but the shared copy could not be saved yet. Progress is still saved on this device.';
     }
-    if (/auth\/invalid-email/i.test(code)) return 'Please type a valid email address.';
-    if (/auth\/invalid-credential|auth\/wrong-password|auth\/user-not-found/i.test(code)) return 'That email and password did not match.';
-    if (/auth\/email-already-in-use/i.test(code)) return 'That email already has an account. Try Sign in, or use a sign-in link.';
-    if (/auth\/weak-password/i.test(code)) return 'Please choose a longer password.';
-    if (/auth\/missing-password/i.test(code)) return 'Please type a password, or send a sign-in link instead.';
     if (/auth\/popup-blocked/i.test(code)) return 'The Google window was blocked. Trying another way…';
     if (/auth\/popup-closed-by-user/i.test(code)) return 'The Google window was closed. Please try again.';
     return 'Could not sign in. Progress is still saved on this device.';
@@ -382,8 +376,6 @@ var COUNTS = [["Genesis",[31,25,24,26,32,22,24,22,29,32,32,20,18,24,21,16,27,33,
       return authMod.setPersistence(fbAuth, authMod.browserLocalPersistence).catch(function () {
         /* already set, or persistence is unavailable */
       }).then(function () {
-        return finishEmailLink();
-      }).then(function () {
         return authMod.getRedirectResult(fbAuth).catch(function (err) {
           lastAuthError = authMessage(err);
           showAuthMessage(lastAuthError);
@@ -396,22 +388,6 @@ var COUNTS = [["Genesis",[31,25,24,26,32,22,24,22,29,32,32,20,18,24,21,16,27,33,
       showAuthMessage(lastAuthError);
     });
     return fbReady;
-  }
-
-  function finishEmailLink() {
-    var authMod = loadFirebase.authMod;
-    if (!authMod || !authMod.isSignInWithEmailLink(fbAuth, location.href)) return Promise.resolve();
-    var email = '';
-    try { email = localStorage.getItem(EMAIL_LINK_KEY) || ''; } catch (e) {}
-    if (!email) email = window.prompt('Please type the email that received the sign-in link.') || '';
-    if (!email) return Promise.resolve();
-    return authMod.signInWithEmailLink(fbAuth, email, location.href).then(function () {
-      try { localStorage.removeItem(EMAIL_LINK_KEY); } catch (e) {}
-      try { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]apiKey=[^&]*/g, '').replace(/^&/, '?') + location.hash); } catch (e) {}
-    }).catch(function (err) {
-      lastAuthError = authMessage(err);
-      showAuthMessage(lastAuthError);
-    });
   }
 
   function cloudPath() {
@@ -509,35 +485,12 @@ var COUNTS = [["Genesis",[31,25,24,26,32,22,24,22,29,32,32,20,18,24,21,16,27,33,
     panel.innerHTML =
       '<h2 id="reader-sign-in-title">Sign in</h2>' +
       '<button type="button" class="reader-sign-google">Sign in with Google</button>' +
-      '<p class="muted">Or use your email</p>' +
-      '<label for="reader-sign-email">Email</label>' +
-      '<input id="reader-sign-email" type="email" autocomplete="email" inputmode="email">' +
-      '<label for="reader-sign-password">Password</label>' +
-      '<input id="reader-sign-password" type="password" autocomplete="current-password">' +
-      '<div class="reader-sign-row">' +
-        '<button type="button" class="reader-sign-email-in">Sign in</button>' +
-        '<button type="button" class="reader-sign-create">Create account</button>' +
-      '</div>' +
-      '<button type="button" class="reader-sign-link">Send a sign-in link</button>' +
       '<p class="reader-sign-msg" aria-live="polite"></p>' +
       '<button type="button" class="reader-sign-close">Close</button>';
     document.body.appendChild(panel);
     if (lastAuthError) showAuthMessage(lastAuthError);
     panel.querySelector('.reader-sign-google').addEventListener('click', function () { doGoogle(); });
-    panel.querySelector('.reader-sign-email-in').addEventListener('click', function () { doEmailPassword(false); });
-    panel.querySelector('.reader-sign-create').addEventListener('click', function () { doEmailPassword(true); });
-    panel.querySelector('.reader-sign-link').addEventListener('click', function () { doEmailLink(); });
     panel.querySelector('.reader-sign-close').addEventListener('click', closeSignInPanel);
-    var email = panel.querySelector('#reader-sign-email');
-    if (email) email.focus();
-  }
-
-  function emailFields() {
-    var panel = document.getElementById('reader-sign-in');
-    return {
-      email: ((panel && panel.querySelector('#reader-sign-email').value) || '').trim(),
-      password: (panel && panel.querySelector('#reader-sign-password').value) || ''
-    };
   }
 
   /* Must not await or load modules here: iPad Safari drops the user gesture. */
@@ -556,43 +509,6 @@ var COUNTS = [["Genesis",[31,25,24,26,32,22,24,22,29,32,32,20,18,24,21,16,27,33,
         showAuthMessage(authMessage(err));
         return authMod.signInWithRedirect(fbAuth, provider);
       }
-      lastAuthError = authMessage(err);
-      showAuthMessage(lastAuthError);
-    });
-  }
-
-  function doEmailPassword(create) {
-    var f = emailFields();
-    if (!f.email) { showAuthMessage('Please type your email address.'); return; }
-    if (!f.password) { showAuthMessage('Please type a password, or send a sign-in link instead.'); return; }
-    showAuthMessage(create ? 'Creating account…' : 'Signing in…');
-    loadFirebase().then(function () {
-      if (!fbAuth) throw new Error('CONFIGURATION_NOT_FOUND');
-      var authMod = loadFirebase.authMod;
-      return create ? authMod.createUserWithEmailAndPassword(fbAuth, f.email, f.password)
-                    : authMod.signInWithEmailAndPassword(fbAuth, f.email, f.password);
-    }).catch(function (err) {
-      lastAuthError = authMessage(err);
-      showAuthMessage(lastAuthError);
-    });
-  }
-
-  function doEmailLink() {
-    var f = emailFields();
-    if (!f.email) { showAuthMessage('Please type your email address.'); return; }
-    showAuthMessage('Sending link…');
-    loadFirebase().then(function () {
-      if (!fbAuth) throw new Error('CONFIGURATION_NOT_FOUND');
-      var authMod = loadFirebase.authMod;
-      var settings = {
-        url: location.origin + TRACKER_URL,
-        handleCodeInApp: true
-      };
-      return authMod.sendSignInLinkToEmail(fbAuth, f.email, settings).then(function () {
-        try { localStorage.setItem(EMAIL_LINK_KEY, f.email); } catch (e) {}
-        showAuthMessage('A sign-in link has been sent to ' + f.email + '. Open it on this device.');
-      });
-    }).catch(function (err) {
       lastAuthError = authMessage(err);
       showAuthMessage(lastAuthError);
     });
