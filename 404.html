@@ -10,14 +10,8 @@
   var ROOT = "";
   var hash = location.hash || "";
   var m = hash.match(/^#\/([A-Za-z0-9][A-Za-z0-9-]*)(?:\/(\d+)(?:\/(\d+))?)?\/?$/);
-  if (/^#\/xref(?:\?.*)?$/i.test(hash)) {
-    location.replace(ROOT + "/cross-refs/" + location.search);
-    return;
-  }
-  if (/^#\/(?:home|record|stitch)(?:\?.*)?$/i.test(hash)) {
-    location.replace("https://afatherofthefatherless-png.github.io/kjv-recorder/recorder/" + location.search);
-    return;
-  }
+  // Old #/xref, #/home, #/record and #/stitch links used to jump to Cross-References or the
+  // recorder, which are not part of the live site; they now just show this page.
   if (m && ["home","record","stitch","xref"].indexOf(m[1].toLowerCase()) === -1) {
     var d = ROOT + "/reader/" + m[1].toLowerCase() + "/";
     if (m[2]) d += m[2] + "/";
@@ -28,8 +22,8 @@
 })();
 </script>
 <style>
-@font-face{font-family:"OpenDyslexic";font-weight:400;font-style:normal;src:url("/fonts/opendyslexic-latin-400-normal.woff2") format("woff2")}
-@font-face{font-family:"OpenDyslexic";font-weight:700;font-style:normal;src:url("/fonts/opendyslexic-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"OpenDyslexic";font-weight:400;font-style:normal;src:url("/reader/assets/opendyslexic-latin-400-normal-nUhe5EwG.woff2") format("woff2")}
+@font-face{font-family:"OpenDyslexic";font-weight:700;font-style:normal;src:url("/reader/assets/opendyslexic-latin-700-normal-Bnmt45Ln.woff2") format("woff2")}
 body{margin:0;background:#000;color:#fff;font-family:"OpenDyslexic",sans-serif;font-size:1.25rem;line-height:1.6;letter-spacing:.04em}
 .nf{max-width:34rem;margin:0 auto;padding:48px 24px;text-align:center}
 .nf h1{font-weight:700;font-size:2rem}
