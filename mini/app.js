@@ -643,43 +643,80 @@
   function drawLibraryList() {
     var box = $('libraryList');
     var books = state.library.books || [];
-    var i, btn, title, blurb, shelf, lastShelf = '';
+    var i, btn, title, blurb, shelf, grid = null, lastShelf = null;
     $('libraryList').style.display = 'block';
     $('libraryBook').style.display = 'none';
     $('readingBackRow').style.display = 'block';
     clearNode(box);
     shelf = document.createElement('h1');
-    shelf.className = 'chapter-title';
+    shelf.className = 'chapter-title reading-heading';
     shelf.appendChild(textNode('Recommended Reading'));
     box.appendChild(shelf);
     for (i = 0; i < books.length; i++) {
       (function (book) {
-        if (book.shelf && book.shelf !== lastShelf) {
-          var h = document.createElement('h2');
-          h.className = 'shelf-title';
-          h.appendChild(textNode(book.shelf));
-          box.appendChild(h);
-          lastShelf = book.shelf;
+        var currentShelf = book.shelf || 'Recommended Reading';
+        if (!grid || currentShelf !== lastShelf) {
+          if (currentShelf !== 'Recommended Reading') {
+            var h = document.createElement('h2');
+            h.className = 'shelf-title';
+            h.appendChild(textNode(currentShelf));
+            box.appendChild(h);
+          }
+          grid = document.createElement('div');
+          grid.className = 'reading-books';
+          box.appendChild(grid);
+          lastShelf = currentShelf;
         }
         btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'library-card';
+        btn.className = 'library-card reading-book';
+        var layout = document.createElement('div');
+        layout.className = 'reading-book-layout';
+        var cover = document.createElement('div');
+        cover.className = 'reading-cover';
+        if (book.image) {
+          var img = document.createElement('img');
+          img.className = 'reading-cover-image';
+          img.alt = '';
+          img.src = String(book.image);
+          cover.appendChild(img);
+        } else {
+          cover.className += ' reading-cover-placeholder';
+          cover.setAttribute('aria-hidden', 'true');
+          var mark = document.createElement('div');
+          mark.className = 'reading-cover-mark';
+          var line = document.createElement('div');
+          line.className = 'reading-cover-line';
+          mark.appendChild(line);
+          cover.appendChild(mark);
+        }
+        var details = document.createElement('div');
+        details.className = 'reading-book-details';
         title = document.createElement('div');
+        title.className = 'reading-book-title';
         title.appendChild(textNode(book.title));
-        btn.appendChild(title);
+        details.appendChild(title);
         if (book.blurb) {
           blurb = document.createElement('p');
           blurb.className = 'blurb';
           blurb.appendChild(textNode(book.blurb));
-          btn.appendChild(blurb);
+          blurb.className = 'blurb reading-book-blurb';
         }
+        var open = document.createElement('div');
+        open.className = 'reading-book-open';
+        open.appendChild(textNode('Open \u203a'));
+        layout.appendChild(cover);
+        layout.appendChild(details);
+        btn.appendChild(layout);
+        if (book.blurb) { btn.appendChild(blurb); }
+        btn.appendChild(open);
         on(btn, 'click', function () {
           state.libOpen = book.id;
           lsSet(KEY_LIB_BOOK, book.id);
           lsSet(KEY_LIB_SCROLL, 0);
           drawLibraryBook(book, false);
         });
-        box.appendChild(btn);
+        grid.appendChild(btn);
       })(books[i]);
     }
   }
@@ -695,7 +732,7 @@
     back = document.createElement('button');
     back.type = 'button';
     back.className = 'back-list';
-    back.appendChild(textNode('\u2039 Recommended Reading'));
+    back.appendChild(textNode('\u2190 Recommended Reading'));
     on(back, 'click', function () {
       state.libOpen = null;
       lsSet(KEY_LIB_BOOK, '');
@@ -982,6 +1019,16 @@
   }
 
   function fillStudySide(parent, card, side, deckName, index, total) {
+    var body = document.createElement('div');
+    fillStudySideContent(parent, card, side, deckName, index, total);
+    body.className = side === 'back' ? 'study-back-body' : 'study-front-body';
+    while (parent.childNodes.length > 1) {
+      body.appendChild(parent.childNodes[1]);
+    }
+    parent.appendChild(body);
+  }
+
+  function fillStudySideContent(parent, card, side, deckName, index, total) {
     var p, title, prompt, lines, examples, i, v, label, back, group, verses;
     label = deckName === 'etymology' ? 'Etymology' : 'Grammar';
     group = card && typeof card === 'object' && card.group ? String(card.group) : label;
@@ -1095,6 +1142,82 @@
     }
   }
 
+  function attachCardFlip(parent, handler) {
+    var meta = parent.firstChild;
+    var row = document.createElement('div');
+    var flip = document.createElement('button');
+    row.className = 'card-header';
+    flip.type = 'button';
+    flip.className = 'card-top-flip';
+    flip.appendChild(textNode('Flip'));
+    flip.setAttribute('aria-label', 'Flip card');
+    parent.insertBefore(row, meta);
+    row.appendChild(meta);
+    row.appendChild(flip);
+    on(flip, 'click', function (e) {
+      e = e || window.event;
+      if (e.stopPropagation) { e.stopPropagation(); }
+      e.cancelBubble = true;
+      handler();
+    });
+  }
+
+  function flipBigCard() {
+    var overlay = $('cardOverlay');
+    var box = $('cardBig');
+    var y = overlay.scrollTop;
+    var oldHeight = box.offsetHeight;
+    state.cardSide = state.cardSide === 'front' ? 'back' : 'front';
+    drawBigCard();
+    if (y > 0 && oldHeight > box.offsetHeight) {
+      box.style.minHeight = oldHeight + 'px';
+    }
+    overlay.scrollTop = y;
+  }
+
+  function bindListCard(el, render, open) {
+    var side = 'front';
+    function draw() {
+      clearNode(el);
+      render(side);
+      el.setAttribute('data-side', side);
+      attachCardFlip(el, function () {
+        var grid = el.parentNode;
+        var before = el.getBoundingClientRect().top;
+        var y = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+        var oldHeight = grid ? grid.offsetHeight : 0;
+        side = side === 'front' ? 'back' : 'front';
+        draw();
+        if (grid && oldHeight > grid.offsetHeight) {
+          grid.style.minHeight = oldHeight + 'px';
+        }
+        if (Math.abs(el.getBoundingClientRect().top - before) > 0.5) {
+          window.scrollTo(window.pageXOffset || 0, y);
+        }
+      });
+    }
+    el.setAttribute('role', 'group');
+    el.setAttribute('tabindex', '0');
+    draw();
+    on(el, 'click', function (e) {
+      e = e || window.event;
+      var n = e.target || e.srcElement;
+      while (n && n !== el) {
+        if (n.nodeType === 1 && hasClass(n, 'card-top-flip')) { return; }
+        n = n.parentNode;
+      }
+      open();
+    });
+    on(el, 'keydown', function (e) {
+      e = e || window.event;
+      var key = e.keyCode || e.which;
+      if ((e.target || e.srcElement) === el && (key === 13 || key === 32)) {
+        if (e.preventDefault) { e.preventDefault(); }
+        open();
+      }
+    });
+  }
+
   function drawDeck(name) {
     var gridId = name === 'grammar' ? 'grammarGrid' : 'etymologyGrid';
     var emptyId = name === 'grammar' ? 'grammarEmpty' : 'etymologyEmpty';
@@ -1107,6 +1230,7 @@
       group = state[name + 'Group'] || 'All';
       drawDeckFilters(name, data, cards);
       clearNode(grid);
+      grid.style.minHeight = '';
       if (!cards.length) {
         $(emptyId).style.display = 'block';
         $(statusId).style.display = 'none';
@@ -1118,12 +1242,12 @@
         if (group !== 'All' && (!cards[i] || cards[i].group !== group)) { continue; }
         shown += 1;
         (function (index) {
-          btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'sound-card study-card ' + deckGroupClass(name, cards[index]);
-          fillStudySide(btn, cards[index], 'front', name, index, cards.length);
-          on(btn, 'click', function () { openStudyCard(name, index); });
-          grid.appendChild(btn);
+          var listCard = document.createElement('div');
+          listCard.className = 'sound-card study-card ' + deckGroupClass(name, cards[index]);
+          bindListCard(listCard, function (side) {
+            fillStudySide(listCard, cards[index], side, name, index, cards.length);
+          }, function () { openStudyCard(name, index); });
+          grid.appendChild(listCard);
         })(i);
       }
       if (group === 'All') {
@@ -1135,6 +1259,7 @@
   }
 
   function openStudyCard(name, index) {
+    $('cardBig').style.minHeight = '';
     state.cardDeck = name;
     state.cardIndex = index;
     state.cardSide = 'front';
@@ -1154,6 +1279,7 @@
     inner = document.createElement('div');
     inner.className = 'big-card study-big ' + deckGroupClass(name, card);
     fillStudySide(inner, card, state.cardSide === 'back' ? 'back' : 'front', name, state.cardIndex, cards.length);
+    attachCardFlip(inner, flipBigCard);
     box.appendChild(inner);
   }
 
@@ -1294,6 +1420,7 @@
   }
 
   function openCard(index) {
+    $('cardBig').style.minHeight = '';
     state.cardDeck = 'sounds';
     state.cardIndex = index;
     state.cardSide = 'front';
@@ -1316,6 +1443,7 @@
     inner.className = 'big-card ' + soundGroupClass(card);
     if (state.cardSide === 'back') { fillBack(inner, card); }
     else { fillFront(inner, card); }
+    attachCardFlip(inner, flipBigCard);
     box.appendChild(inner);
   }
 
@@ -1343,9 +1471,10 @@
   function drawSounds() {
     loadSounds(function (err, data) {
       var grid = $('soundGrid');
-      var cards, i, shown = 0, btn, card;
+      var cards, i, shown = 0, card;
       drawFilters();
       clearNode(grid);
+      grid.style.minHeight = '';
       if (err) {
         $('soundStatus').style.display = 'block';
         $('soundStatus').textContent = err;
@@ -1357,12 +1486,13 @@
         if (!cardMatches(card, state.soundQuery, state.soundGroup)) { continue; }
         shown += 1;
         (function (index) {
-          btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'sound-card ' + soundGroupClass(cards[i]);
-          fillFront(btn, cards[index]);
-          on(btn, 'click', function () { openCard(index); });
-          grid.appendChild(btn);
+          var listCard = document.createElement('div');
+          listCard.className = 'sound-card ' + soundGroupClass(cards[i]);
+          bindListCard(listCard, function (side) {
+            if (side === 'back') { fillBack(listCard, cards[index]); }
+            else { fillFront(listCard, cards[index]); }
+          }, function () { openCard(index); });
+          grid.appendChild(listCard);
         })(i);
       }
       $('soundStatus').style.display = 'block';
@@ -2452,9 +2582,10 @@
         }
       }
     }
-    on(document, 'touchend', unlockOnTap);
-    on(document, 'click', unlockOnTap);
-    on(document, 'keydown', unlockOnTap);
+    /* Capture before card controls stop propagation, preserving audio unlocking. */
+    document.addEventListener('touchend', unlockOnTap, true);
+    document.addEventListener('click', unlockOnTap, true);
+    document.addEventListener('keydown', unlockOnTap, true);
 
     on(window, 'storage', function (e) {
       if (e.key !== KEY_ALARM) { return; }
@@ -2727,7 +2858,7 @@
   }
 
   /* ---------- Automatic offline saving (iOS 9 AppCache) ---------- */
-  var APP_VERSION = '62';
+  var APP_VERSION = '66';
   var ac = window.applicationCache || null;
   var offlineDetail = 'Offline cache: checking...';
   var hadOfflineCopy = false;
@@ -3230,10 +3361,7 @@
     on($('chaptersClose'), 'click', closeOverlays);
     on($('chaptersBack'), 'click', openBookPicker);
     on($('cardClose'), 'click', closeOverlays);
-    on($('cardFlip'), 'click', function () {
-      state.cardSide = state.cardSide === 'front' ? 'back' : 'front';
-      drawBigCard();
-    });
+    on($('cardFlip'), 'click', flipBigCard);
     on($('soundSearch'), 'input', function () {
       state.soundQuery = $('soundSearch').value || '';
       drawSounds();
