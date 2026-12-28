@@ -1,4 +1,4 @@
-/* KJB Reader for iOS 9.3.5 Safari: plain blocks and inline-block only. */
+/* Biblia Study for iOS 9.3.5 Safari. Plain blocks and inline-block only. */
 @font-face {
   font-family: 'OpenDyslexic';
   src: url('fonts/OpenDyslexic-Regular.woff') format('woff');
@@ -16,76 +16,135 @@ html, body {
   margin: 0;
   padding: 0;
   background: #000000;
-  color: #F5F5F0;
+  color: #FFFFFF;
   font-family: 'OpenDyslexic', sans-serif;
   -webkit-text-size-adjust: 100%;
 }
-body { font-size: 22px; }
+body { font-size: 20px; }
 
-button {
+button, input {
   font-family: 'OpenDyslexic', sans-serif;
   -webkit-appearance: none;
   appearance: none;
+}
+button {
   border: 2px solid #3A3A3A;
   border-radius: 10px;
-  background: #141414;
-  color: #F5F5F0;
+  background: #111111;
+  color: #FFFFFF;
   cursor: pointer;
   margin: 0;
   padding: 0 10px;
-  -webkit-tap-highlight-color: rgba(250, 204, 21, 0.35);
+  -webkit-tap-highlight-color: rgba(242, 193, 78, 0.35);
 }
 button[disabled] {
   color: #5A5A5A;
   border-color: #242424;
-  cursor: default;
 }
 
-/* Top bar */
-.topbar {
+.tabs {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 10;
+  z-index: 12;
   background: #000000;
   border-bottom: 2px solid #2A2A2A;
-  padding: 8px 8px;
+  padding: 6px 6px;
   text-align: center;
   white-space: nowrap;
 }
-.bar-btn {
+.tab {
   display: inline-block;
   vertical-align: middle;
-  height: 52px;
-  line-height: 48px;
-  font-size: 20px;
+  height: 46px;
+  line-height: 42px;
+  font-size: 18px;
   margin: 0 3px;
-  overflow: hidden;
+  min-width: 18%;
+  padding: 0 8px;
 }
-.bar-sword { width: 52px; padding: 4px; background: #000000; }
-.bar-sword img { display: block; width: 40px; height: 40px; margin: 0 auto; }
-.bar-book { width: 34%; text-align: center; }
-.bar-chapter { width: 23%; text-align: center; }
-.bar-size { width: 11%; font-size: 24px; font-weight: bold; }
+.tab-update { min-width: 16%; }
+.tab.current {
+  border-color: #F2C14E;
+  color: #F2C14E;
+}
 
-/* Reading area */
+.panel { padding-top: 62px; }
+
+.toolbar {
+  background: #000000;
+  border-bottom: 2px solid #2A2A2A;
+  padding: 6px;
+  text-align: center;
+  white-space: nowrap;
+}
+.tool {
+  display: inline-block;
+  vertical-align: middle;
+  height: 46px;
+  line-height: 42px;
+  font-size: 18px;
+  margin: 0 3px;
+}
+.tool-book { width: 38%; }
+.tool-chapter { width: 26%; }
+.tool-size { width: 12%; font-size: 20px; font-weight: bold; }
+.tool-clear { min-width: 72px; }
+.tool-check { min-width: 180px; padding: 0 16px; }
+
+.search-label {
+  display: inline-block;
+  vertical-align: middle;
+  color: #BBBBBB;
+  font-size: 16px;
+  margin-right: 6px;
+}
+.search {
+  display: inline-block;
+  vertical-align: middle;
+  height: 42px;
+  width: 46%;
+  font-size: 18px;
+  color: #FFFFFF;
+  background: #111111;
+  border: 2px solid #3A3A3A;
+  border-radius: 10px;
+  padding: 0 10px;
+}
+
+.filters {
+  padding: 8px 6px 2px 6px;
+  text-align: center;
+}
+.filter {
+  display: inline-block;
+  height: 44px;
+  line-height: 40px;
+  margin: 3px;
+  font-size: 16px;
+  padding: 0 10px;
+}
+.filter.current {
+  border-color: #F2C14E;
+  color: #F2C14E;
+}
+
 .reading {
   max-width: 760px;
   margin: 0 auto;
-  padding: 84px 18px 40px 18px;
+  padding: 12px 16px 24px 16px;
   font-size: 24px;
-  line-height: 1.75;
+  line-height: 1.7;
 }
 .chapter-title {
-  font-family: 'OpenDyslexic', sans-serif;
-  font-size: 1.25em;
+  font-size: 1.2em;
   font-weight: bold;
   text-align: center;
-  margin: 14px 0 18px 0;
-  color: #F5F5F0;
+  margin: 12px 0 16px 0;
+  color: #FFFFFF;
 }
-.status { text-align: center; color: #F5F5F0; display: none; }
+.status { text-align: center; color: #BBBBBB; }
 .verse {
   margin: 0 0 0.7em 0;
   padding-left: 2.3em;
@@ -107,30 +166,107 @@ button[disabled] {
   margin: 0.4em 0 0.9em 0;
   padding-left: 2.3em;
   font-style: italic;
-  color: #C8C8C0;
+  color: #BBBBBB;
 }
 
-/* Previous / Next */
-.nav { margin: 18px 0; overflow: hidden; }
+.nav { margin: 12px 0; overflow: hidden; }
 .nav-btn {
   display: inline-block;
-  min-height: 56px;
-  min-width: 44%;
-  font-size: 0.85em;
-  padding: 6px 12px;
+  height: 46px;
+  line-height: 42px;
+  min-width: 42%;
+  font-size: 18px;
+  padding: 0 12px;
   float: left;
 }
 .nav-next { float: right; }
 
-.footer-note {
+.footer-note, .site-footer {
   clear: both;
   text-align: center;
-  font-size: 0.7em;
-  color: #8A8A84;
-  margin-top: 30px;
+  color: #BBBBBB;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.site-footer {
+  padding: 8px 14px 28px 14px;
+}
+.site-footer p { margin: 6px 0; }
+
+.library-card, .sound-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #111111;
+  border: 2px solid #3A3A3A;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 12px 0;
+  color: #FFFFFF;
+}
+.library-card { min-height: 48px; }
+.shelf-title {
+  color: #F2C14E;
+  font-size: 22px;
+  margin: 8px 0 12px 0;
+}
+.blurb { color: #BBBBBB; font-size: 18px; margin: 6px 0 0 0; }
+.back-list {
+  display: inline-block;
+  height: 46px;
+  line-height: 42px;
+  margin: 0 0 12px 0;
+}
+.lib-h2 { color: #F2C14E; font-size: 1.05em; margin: 1.1em 0 0.4em 0; }
+.lib-h3 { color: #FFFFFF; font-size: 1em; margin: 0.9em 0 0.3em 0; }
+.lib-p { margin: 0 0 0.7em 0; }
+.lib-li { margin: 0 0 0.55em 1.2em; }
+
+.sound-card { font-size: 20px; line-height: 1.45; }
+.sound-top { color: #BBBBBB; font-size: 16px; margin: 0 0 6px 0; }
+.sound-cue { font-size: 26px; margin: 0 0 6px 0; }
+.sound-line { margin: 4px 0; }
+.sound-note { color: #BBBBBB; font-size: 18px; line-height: 1.45; margin: 16px 0 0 0; }
+.hl {
+  color: #F2C14E;
+  font-weight: bold;
+  text-decoration: underline;
+  text-decoration-color: #F2C14E;
+  border-bottom: 3px solid #F2C14E;
+}
+.side-label { color: #F2C14E; font-size: 16px; }
+
+.card-big {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.big-card {
+  background: #111111;
+  border: 2px solid #3A3A3A;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 28px;
+  line-height: 1.55;
+}
+.listen-btn {
+  display: inline-block;
+  height: 46px;
+  line-height: 42px;
+  margin-top: 12px;
+  min-width: 120px;
+}
+.audio-note { color: #BBBBBB; font-size: 18px; }
+
+.update-line { font-size: 20px; }
+.update-status {
+  background: #111111;
+  border: 2px solid #3A3A3A;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 20px;
 }
 
-/* Overlays */
 .overlay {
   display: none;
   position: fixed;
@@ -150,30 +286,24 @@ button[disabled] {
   border-bottom: 2px solid #2A2A2A;
   padding: 8px;
   text-align: center;
-  min-height: 52px;
+  min-height: 46px;
 }
 .overlay-title {
   display: inline-block;
-  line-height: 52px;
-  font-size: 22px;
+  line-height: 46px;
+  font-size: 20px;
   font-weight: bold;
 }
-.overlay-close { position: absolute; right: 8px; top: 8px; min-width: 84px; }
-.overlay-back { position: absolute; left: 8px; top: 8px; min-width: 96px; }
+.overlay-close { position: absolute; right: 8px; top: 8px; min-width: 78px; }
+.overlay-back { position: absolute; left: 8px; top: 8px; min-width: 78px; }
 
 .book-list { padding: 8px 8px 40px 8px; text-align: center; }
 .group-title {
-  font-family: 'OpenDyslexic', sans-serif;
   font-size: 22px;
   color: #FACC15;
   margin: 18px 0 8px 0;
-  clear: both;
 }
-.book-cols {
-  text-align: left;
-  max-width: 740px;
-  margin: 0 auto;
-}
+.book-cols { text-align: left; max-width: 740px; margin: 0 auto; }
 .book-col {
   display: inline-block;
   vertical-align: top;
@@ -183,7 +313,7 @@ button[disabled] {
 .book-choice {
   display: block;
   width: 100%;
-  min-height: 56px;
+  min-height: 48px;
   margin: 0 0 8px 0;
   padding: 8px 14px;
   font-size: 20px;
@@ -196,32 +326,351 @@ button[disabled] {
   color: #FACC15;
   font-weight: bold;
 }
-
 .chapter-grid { padding: 12px 8px 40px 8px; text-align: center; }
 .chapter-choice {
   display: inline-block;
-  width: 64px;
-  height: 64px;
-  line-height: 60px;
+  width: 58px;
+  height: 58px;
+  line-height: 54px;
   margin: 5px;
-  font-size: 22px;
+  font-size: 20px;
   padding: 0;
   vertical-align: middle;
 }
-.current { border-color: #FACC15; color: #FACC15; }
+.current-choice { border-color: #FACC15; color: #FACC15; }
 
-/* Phones: book and chapter on the first row, A- and A+ on a second row, so long names fit. */
 @media (max-width: 600px) {
-  .topbar { white-space: normal; padding: 6px 4px; }
-  .bar-btn { font-size: 18px; margin: 3px 2px; padding: 0 4px; }
-  .bar-sword { width: 48px; padding: 4px; }
-  .bar-sword img { width: 36px; height: 36px; }
-  .bar-book { width: 46%; }
-  .bar-chapter { width: 32%; }
-  .bar-size { width: 22%; font-size: 20px; }
-  .reading { padding: 140px 12px 40px 12px; }
+  .tab { min-width: 0; font-size: 16px; padding: 0 6px; }
+  .tool-book { width: 34%; }
   .book-col { display: block; width: 100%; margin: 0; }
-  .book-choice { width: 100%; font-size: 20px; }
-  .overlay-bar { padding-left: 112px; padding-right: 104px; }
-  .overlay-title { font-size: 20px; line-height: 26px; padding: 13px 0; }
 }
+
+.audio-soon {
+  display: block;
+  margin: 10px 0 0 0;
+  padding: 8px 12px;
+  min-height: 28px;
+  border: 2px solid #3A3A3A;
+  border-radius: 10px;
+  background: #111111;
+  color: #BBBBBB;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.listen-btn {
+  font-size: 18px;
+  padding: 0 16px;
+  border-color: #F2C14E;
+  color: #FFFFFF;
+}
+.listen-btn.playing {
+  background: #F2C14E;
+  border-color: #F2C14E;
+  color: #000000;
+}
+
+/* Approved pronunciation group colours. */
+.sound-card.sound-short, .big-card.sound-short { border-color: #FACC15; border-top: 10px solid #FACC15; }
+#soundFilters .filter.sound-short { border-color: #FACC15; border-bottom: 5px solid #FACC15; color: #FFFFFF; }
+.sound-card.sound-long, .big-card.sound-long { border-color: #E06452; border-top: 10px solid #E06452; }
+#soundFilters .filter.sound-long { border-color: #E06452; border-bottom: 5px solid #E06452; color: #FFFFFF; }
+.sound-card.sound-diph, .big-card.sound-diph { border-color: #B58BE0; border-top: 10px solid #B58BE0; }
+#soundFilters .filter.sound-diph { border-color: #B58BE0; border-bottom: 5px solid #B58BE0; color: #FFFFFF; }
+.sound-card.sound-pairs, .big-card.sound-pairs { border-color: #6CC47E; border-top: 10px solid #6CC47E; }
+#soundFilters .filter.sound-pairs { border-color: #6CC47E; border-bottom: 5px solid #6CC47E; color: #FFFFFF; }
+.sound-card.sound-single, .big-card.sound-single { border-color: #5BA4E5; border-top: 10px solid #5BA4E5; }
+#soundFilters .filter.sound-single { border-color: #5BA4E5; border-bottom: 5px solid #5BA4E5; color: #FFFFFF; }
+.sound-card .sound-top, .big-card .sound-top, .big-card .sound-note, .big-card { color: #FFFFFF; }
+
+
+/* ---------- Notes, Calendar, Clock (self-built, offline) ---------- */
+.tabs { white-space: normal; padding: 6px 4px; }
+.tabs .tab {
+  min-width: 0;
+  font-size: 16px;
+  margin: 2px 2px;
+  padding: 0 9px;
+}
+.tabs .tab-update { min-width: 0; }
+.tab-time {
+  display: inline-block;
+  vertical-align: middle;
+  color: #FACC15;
+  font-size: 16px;
+  margin: 2px 4px;
+}
+.panel { padding-top: 62px; }
+body.tabs-two-rows .panel { padding-top: 112px; }
+
+.notes-bar { text-align: center; margin: 0 0 12px 0; }
+.btn-primary { border-color: #FACC15; color: #FACC15; }
+.btn-danger { border-color: #E06452; }
+
+.note-search { width: 70%; }
+
+.note-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #111111;
+  border: 2px solid #3A3A3A;
+  border-left: 8px solid #FACC15;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 12px 0;
+  color: #FFFFFF;
+  min-height: 48px;
+}
+.note-card-title { font-size: 22px; font-weight: bold; margin: 0 0 4px 0; }
+.note-card-tag { color: #FACC15; font-size: 17px; margin: 0 0 4px 0; }
+.note-card-preview { color: #DDDDDD; font-size: 18px; line-height: 1.45; margin: 0 0 4px 0; }
+.note-card-when { color: #999999; font-size: 15px; margin: 0; }
+
+.card-panel {
+  background: #111111;
+  border: 2px solid #3A3A3A;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 16px 0;
+}
+.hint { color: #BBBBBB; font-size: 17px; line-height: 1.5; margin: 0 0 10px 0; }
+.backup-text {
+  display: block;
+  width: 100%;
+  height: 220px;
+  box-sizing: border-box;
+  -webkit-box-sizing: border-box;
+  background: #000000;
+  color: #FFFFFF;
+  border: 2px solid #3A3A3A;
+  border-radius: 10px;
+  font-family: 'OpenDyslexic', sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  padding: 10px;
+  margin: 0 0 10px 0;
+}
+
+.editor-bar { overflow: hidden; margin: 0 0 14px 0; }
+.editor-bar .tool { float: left; }
+.save-status {
+  float: right;
+  line-height: 46px;
+  color: #6CC47E;
+  font-size: 17px;
+}
+.save-status.save-problem { color: #E06452; }
+
+.field-label {
+  display: block;
+  color: #BBBBBB;
+  font-size: 17px;
+  margin: 10px 0 4px 0;
+}
+.field {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  -webkit-box-sizing: border-box;
+  background: #111111;
+  color: #FFFFFF;
+  border: 2px solid #3A3A3A;
+  border-radius: 10px;
+  font-family: 'OpenDyslexic', sans-serif;
+  font-size: 22px;
+  padding: 8px 12px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.field:focus { outline: none; border-color: #FACC15; }
+.note-body {
+  min-height: 320px;
+  line-height: 1.6;
+  font-size: 22px;
+}
+.field-help { margin: 10px 0 6px 0; }
+.delete-row { margin: 22px 0 8px 0; clear: both; }
+.confirm-inline { font-size: 18px; }
+.confirm-inline .tool { margin: 4px 3px; }
+
+.cal-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 4px;
+  margin: 4px 0 14px 0;
+  table-layout: fixed;
+}
+.cal-table th {
+  color: #BBBBBB;
+  font-size: 16px;
+  font-weight: normal;
+  padding: 4px 0;
+  text-align: center;
+}
+.cal-table td { padding: 0; text-align: center; }
+.cal-day {
+  display: block;
+  width: 100%;
+  height: 62px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  border-radius: 10px;
+  position: relative;
+}
+.cal-day .cal-num { display: block; padding-top: 10px; }
+.cal-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: #5BA4E5;
+  margin: 5px auto 0 auto;
+}
+.cal-day.cal-today {
+  background: #FACC15;
+  border-color: #FACC15;
+  color: #000000;
+}
+.cal-day.cal-today .cal-dot { background: #000000; }
+.cal-day.cal-selected { border-color: #FFFFFF; border-width: 3px; }
+.cal-day.cal-today.cal-selected { border-color: #FFFFFF; }
+.cal-empty { height: 62px; }
+
+.day-title {
+  font-size: 22px;
+  color: #FACC15;
+  margin: 14px 0 10px 0;
+  text-align: center;
+}
+.day-add { text-align: center; margin: 0 0 12px 0; }
+.day-input {
+  display: inline-block;
+  vertical-align: middle;
+  width: 70%;
+  font-size: 20px;
+}
+.day-add .tool { vertical-align: middle; min-width: 80px; }
+
+.day-item {
+  background: #111111;
+  border: 2px solid #3A3A3A;
+  border-radius: 12px;
+  padding: 6px 8px;
+  margin: 0 0 8px 0;
+  overflow: hidden;
+}
+.day-tick {
+  float: left;
+  width: 48px;
+  height: 46px;
+  font-size: 22px;
+  padding: 0;
+  color: #6CC47E;
+}
+.day-text {
+  display: block;
+  margin: 0 70px 0 58px;
+  padding: 8px 0;
+  font-size: 20px;
+  line-height: 1.45;
+  min-height: 30px;
+}
+.day-item.done .day-text { text-decoration: line-through; color: #999999; }
+.day-del {
+  float: right;
+  height: 46px;
+  min-width: 56px;
+  font-size: 16px;
+  padding: 0 8px;
+}
+.day-confirm { clear: both; text-align: right; padding-top: 6px; font-size: 17px; }
+.day-confirm .tool { margin: 2px 3px; height: 44px; line-height: 40px; }
+
+.clock-page { text-align: center; }
+.clock-time {
+  font-size: 110px;
+  line-height: 1.1;
+  font-weight: bold;
+  margin: 18px 0 4px 0;
+  color: #FFFFFF;
+  letter-spacing: 1px;
+}
+.clock-ampm { font-size: 40px; color: #FACC15; margin-left: 8px; }
+.clock-secs { font-size: 44px; color: #BBBBBB; margin-left: 6px; }
+.clock-date { font-size: 28px; color: #FACC15; margin: 0 0 14px 0; }
+.clock-page .card-panel { text-align: left; }
+.clock-page .card-panel .day-title { margin-top: 2px; }
+.clock-empty { color: #BBBBBB; font-size: 18px; text-align: center; margin: 4px 0; }
+.timer-display {
+  font-size: 64px;
+  font-weight: bold;
+  text-align: center;
+  margin: 4px 0 10px 0;
+}
+.timer-done {
+  background: #FACC15;
+  color: #000000;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: bold;
+  padding: 12px;
+  margin: 12px 0 0 0;
+}
+
+@media (max-width: 600px) {
+  .tabs .tab { font-size: 15px; padding: 0 6px; }
+  .clock-time { font-size: 72px; }
+  .day-input { width: 62%; }
+}
+
+.clock-page .field-help { text-align: center; }
+
+/* Portrait iPad mini: keep all seven tabs on one calm row. */
+@media (max-width: 820px) {
+  .tabs .tab { font-size: 15px; padding: 0 6px; margin: 2px 1px; }
+  .tab-time { display: none; }
+}
+
+/* Offline status, visible on every tab. */
+body { padding-bottom: 64px; }
+.offline-note {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 11;
+  margin: 0;
+  padding: 6px 12px;
+  background: #111111;
+  border-top: 1px solid #3A3A3A;
+  color: #FFFFFF;
+  font-family: 'OpenDyslexic', sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+  text-align: center;
+}
+.update-actions { text-align: center; }
+.update-actions .tool { margin: 4px 3px; }
+
+/* Small listen icon on sound cards. */
+.sound-listen-icon {
+  display: block;
+  margin: 14px 0 0 0;
+  padding: 0;
+  line-height: 18px;
+  text-align: left;
+}
+.listen-icon {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.listen-btn .listen-icon { margin: -2px 8px 0 0; }
+.listen-btn.playing .listen-icon-speaker { fill: #000000; }
+.listen-btn.playing .listen-icon-waves { stroke: #000000; }

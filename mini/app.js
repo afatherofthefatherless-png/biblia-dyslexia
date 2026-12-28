@@ -1,5 +1,4 @@
-/* KJB Reader for older Safari (iOS 9.3.5). Strict ES5: var, function, XMLHttpRequest only.
-   Text: verified 1769 King James Bible repository, one book file at a time (books/CODE.json). */
+/* Biblia Study for iPad mini iOS 9.3.5. Strict ES5. */
 (function () {
   'use strict';
 
@@ -73,22 +72,101 @@
   ];
 
   var SIZES = [18, 20, 22, 24, 27, 30, 34, 38, 42, 46];
-  var DEFAULT_SIZE = 3; /* 24px */
-  var KEY_BOOK = 'kjbMiniReader.book';
-  var KEY_CHAPTER = 'kjbMiniReader.chapter';
-  var KEY_SIZE = 'kjbMiniReader.size';
+  var DEFAULT_SIZE = 3;
+  var PREFIX = 'miniStudy.';
+  var KEY_TAB = PREFIX + 'tab';
+  var KEY_BOOK = PREFIX + 'bible.book';
+  var KEY_CHAPTER = PREFIX + 'bible.chapter';
+  var KEY_SIZE = PREFIX + 'bible.size';
+  var KEY_SCROLL = PREFIX + 'bible.scroll';
+  var KEY_LIB_BOOK = PREFIX + 'library.book';
+  var KEY_LIB_SCROLL = PREFIX + 'library.scroll';
+  var KEY_LIB_JSON = PREFIX + 'library.json';
+  var KEY_SND_JSON = PREFIX + 'sounds.json';
+  var KEY_VERSION = PREFIX + 'version';
+  var KEY_RECENT = PREFIX + 'bible.recent';
+  var BOOK_PREFIX = PREFIX + 'bible.bookfile.';
 
-  var state = { book: 0, chapter: 1, size: DEFAULT_SIZE, pickBook: 0 };
-  var cache = { index: -1, data: null };
+  var state = {
+    tab: 'bible',
+    book: 0,
+    chapter: 1,
+    size: DEFAULT_SIZE,
+    pickBook: 0,
+    restoreScroll: null,
+    library: null,
+    sounds: null,
+    version: { contentVersion: '1', updated: '2026-12-27' },
+    libOpen: null,
+    soundGroup: 'All',
+    soundQuery: '',
+    cardIndex: 0,
+    cardSide: 'front'
+  };
+  var bookCache = { index: -1, data: null };
   var loadToken = 0;
+  var scrollTimer = null;
+  var started = false;
 
   function $(id) { return document.getElementById(id); }
+
+  function setText(el, text) {
+    if (!el) { return; }
+    if (el.firstChild) { el.firstChild.nodeValue = text; }
+    else { el.appendChild(document.createTextNode(text)); }
+  }
 
   function lsGet(key) {
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
   }
+  function lsRemove(key) {
+    try { window.localStorage.removeItem(key); } catch (e) {}
+  }
+  function recentList() {
+    var raw = lsGet(KEY_RECENT);
+    var list = [];
+    if (!raw) { return list; }
+    try { list = JSON.parse(raw); } catch (e) { list = []; }
+    if (!list || typeof list.length !== 'number') { return []; }
+    return list;
+  }
+  function dropOldestBook() {
+    var list = recentList();
+    var code;
+    if (!list.length) { return false; }
+    code = list.shift();
+    lsRemove(BOOK_PREFIX + code);
+    try { window.localStorage.setItem(KEY_RECENT, JSON.stringify(list)); } catch (e) {}
+    return true;
+  }
   function lsSet(key, value) {
-    try { window.localStorage.setItem(key, String(value)); } catch (e) {}
+    var text = String(value);
+    var tries = 0;
+    while (tries < 8) {
+      try {
+        window.localStorage.setItem(key, text);
+        return true;
+      } catch (e) {
+        if (!dropOldestBook()) { return false; }
+      }
+      tries += 1;
+    }
+    return false;
+  }
+
+  function rememberBookFile(code, text) {
+    var list = recentList();
+    var i;
+    var next = [];
+    for (i = 0; i < list.length; i++) {
+      if (list[i] !== code) { next.push(list[i]); }
+    }
+    next.push(code);
+    while (next.length > 6) {
+      lsRemove(BOOK_PREFIX + next.shift());
+    }
+    lsSet(BOOK_PREFIX + code, text);
+    lsSet(KEY_RECENT, JSON.stringify(next));
   }
 
   function toInt(value) {
@@ -97,26 +175,8 @@
     return parseInt(value, 10);
   }
 
-  function bookLabel(index) {
-    var n = index + 1;
-    return (n < 10 ? '0' + n : String(n)) + ' ' + BOOKS[index][1];
-  }
-
-  function findBook(code) {
-    for (var i = 0; i < BOOKS.length; i++) {
-      if (BOOKS[i][0] === code) { return i; }
-    }
-    return -1;
-  }
-
-  function hasClass(el, name) {
-    return (' ' + el.className + ' ').indexOf(' ' + name + ' ') !== -1;
-  }
-  function addClass(el, name) {
-    if (!hasClass(el, name)) { el.className = el.className ? el.className + ' ' + name : name; }
-  }
-
   function on(el, type, fn) {
+    if (!el) { return; }
     if (el.addEventListener) { el.addEventListener(type, fn, false); }
     else if (el.attachEvent) { el.attachEvent('on' + type, fn); }
   }
@@ -125,26 +185,132 @@
     while (el.firstChild) { el.removeChild(el.firstChild); }
   }
 
-  function makeButton(cls, label, onTap) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = cls;
-    b.appendChild(document.createTextNode(label));
-    on(b, 'click', onTap);
-    return b;
+  function textNode(text) {
+    return document.createTextNode(text == null ? '' : String(text));
   }
 
-  /* ---------- saved place and text size ---------- */
+  function hasClass(el, name) {
+    return (' ' + el.className + ' ').indexOf(' ' + name + ' ') !== -1;
+  }
+  function addClass(el, name) {
+    if (!hasClass(el, name)) { el.className = el.className ? el.className + ' ' + name : name; }
+  }
+  function removeClass(el, name) {
+    var parts = (' ' + el.className + ' ').split(' ' + name + ' ');
+    el.className = parts.join(' ').replace(/^\s+|\s+$/g, '');
+  }
 
-  function restore() {
+  function bookLabel(index) {
+    var n = index + 1;
+    return (n < 10 ? '0' + n : String(n)) + ' ' + BOOKS[index][1];
+  }
+  function findBook(code) {
+    var i;
+    for (i = 0; i < BOOKS.length; i++) {
+      if (BOOKS[i][0] === code) { return i; }
+    }
+    return -1;
+  }
+
+  function scrollY() {
+    var y = window.pageYOffset;
+    if (typeof y !== 'number') {
+      y = document.documentElement.scrollTop || document.body.scrollTop || 0;
+    }
+    return y;
+  }
+  function setScroll(y) {
+    try { window.scrollTo(0, y); } catch (e) {}
+    document.body.scrollTop = y;
+    document.documentElement.scrollTop = y;
+  }
+
+  function xhrGet(url, done) {
+    var xhr = new XMLHttpRequest();
+    var finished = false;
+    function finish(err, text, status) {
+      if (finished) { return; }
+      finished = true;
+      done(err, text, status);
+    }
+    try {
+      xhr.open('GET', url, true);
+    } catch (e) {
+      finish('open', null, 0);
+      return;
+    }
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      if ((xhr.status >= 200 && xhr.status < 300) || (xhr.status === 0 && xhr.responseText)) {
+        finish(null, xhr.responseText, xhr.status);
+      } else {
+        finish('http', null, xhr.status);
+      }
+    };
+    try { xhr.send(null); } catch (e2) { finish('send', null, 0); }
+  }
+
+  function parseJSON(text) {
+    try { return JSON.parse(text); } catch (e) { return null; }
+  }
+
+  /* ---------- tabs ---------- */
+
+  function showTab(name, keepScroll) {
+    var panels = {
+      bible: 'panelBible',
+      library: 'panelLibrary',
+      sounds: 'panelSounds',
+      notes: 'panelNotes',
+      calendar: 'panelCalendar',
+      clock: 'panelClock',
+      update: 'panelUpdate'
+    };
+    var tabs = {
+      bible: 'tabBible',
+      library: 'tabLibrary',
+      sounds: 'tabSounds',
+      notes: 'tabNotes',
+      calendar: 'tabCalendar',
+      clock: 'tabClock',
+      update: 'tabUpdate'
+    };
+    var key;
+    if (!panels[name]) { name = 'bible'; }
+    stopCardAudio();
+    if (state.tab === 'notes' && name !== 'notes') { flushNoteSave(); }
+    state.tab = name;
+    for (key in panels) {
+      if (panels.hasOwnProperty(key)) {
+        $(panels[key]).style.display = key === name ? 'block' : 'none';
+        if (key === name) { addClass($(tabs[key]), 'current'); }
+        else { removeClass($(tabs[key]), 'current'); }
+      }
+    }
+    lsSet(KEY_TAB, name);
+    if (name === 'update') { drawUpdate(); }
+    if (name === 'library') { drawLibrary(); }
+    if (name === 'sounds') { drawSounds(); }
+    if (name === 'notes') { showNotesList(); }
+    if (name === 'calendar') { drawCalendar(); }
+    if (name === 'clock') { drawClock(); drawClockToday(); clockTodayKey = dateKey(new Date()); drawTimer(); }
+    fitTabs();
+    if (!keepScroll) { setScroll(0); }
+  }
+
+  /* ---------- Bible ---------- */
+
+  function restoreBible() {
     var b = findBook(lsGet(KEY_BOOK));
     var c = toInt(lsGet(KEY_CHAPTER));
     var s = toInt(lsGet(KEY_SIZE));
+    var y = toInt(lsGet(KEY_SCROLL));
     if (b >= 0) {
       state.book = b;
       if (!isNaN(c) && c >= 1 && c <= BOOKS[b][2]) { state.chapter = c; }
     }
     if (!isNaN(s) && s >= 0 && s < SIZES.length) { state.size = s; }
+    if (!isNaN(y) && y > 0) { state.restoreScroll = y; }
   }
 
   function savePlace() {
@@ -153,7 +319,7 @@
   }
 
   function applySize() {
-    $('reading').style.fontSize = SIZES[state.size] + 'px';
+    $('bibleReading').style.fontSize = SIZES[state.size] + 'px';
     $('smaller').disabled = state.size === 0;
     $('bigger').disabled = state.size === SIZES.length - 1;
   }
@@ -166,57 +332,90 @@
     lsSet(KEY_SIZE, n);
   }
 
-  /* ---------- loading one book ---------- */
+  /* Lossless smaller copies of books/*.json for the iPad's offline cache. */
+  var BOOK_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  var BOOK_WORDS = ["the ","and ","of ","to ","And ","that ","in ","shall ","he ","unto ","his ","for ","they ","be ","is ","with ","not ","all ","thou ","it ","thy ","was ","which ","my ","LORD ","their ","have ","will ","from ","ye ","them ","him","as ","him ","them","are ","upon ","were ","LORD","when ","by ","out ","but ","thee","said ","this ","God ","hath ","into ","came ","had ","man ","on ","up ","God","there ","The ","me ","your ","before ","king ","said","one ","For ","an ","against ","son ","shalt ","we ","children ","But ","thee ","come ","her ","at ","Israel","you","also ","Then ","made ","went ","house ","no ","saying","even ","people ","every ","saith ","you ","do ","land ","our ","if ","Israel ","men ","go ","after ","let ","or ","day ","hast ","may ","because ","make ","over ","so ","these ","people","she ","did ","any ","among ","thine ","put ","hand ","sons ","great ","brought ","down ","am ","us ","things ","two ","give ","Jesus ","neither ","should ","according ","He ","man","then ","nor ","took ","forth ","king","whom ","Lord ","not","house","take ","David ","who ","day","therefore ","bring ","know ","set ","earth","sent ","name ","like ","what ","Now ","say ","away ","behold","hand","thereof","land","heard ","Thou ","own ","Jerusalem","called ","mine ","word ","yet ","days ","now ","more ","spake ","saw ","Behold","David","hundred ","good ","eat ","Moses ","given ","than ","cast ","heart ","see ","gave ","Egypt","many ","city ","Thus ","Judah","those ","about ","time ","evil ","father","might ","three ","would ","seven ","art ","Let ","through ","Lord","other ","pass","father ","city","done ","thousand ","They ","place ","Therefore ","pass ","way ","answered ","under ","holy ","commanded ","without ","heaven","Judah ","thing ","words ","things","name","chief ","how ","offering ","off ","Moses","heart","again ","burnt ","brethren","found ","offering","speak ","first ","ever","When ","midst ","until ","toward ","both ","himself ","That ","keep ","years ","earth ","fathers","This ","What ","come","voice ","high ","thereof ","been ","cities ","five ","where ","Christ","hear ","none ","dwell ","right ","round ","place","stood ","priest ","servant ","four ","same ","soul ","work ","taken ","hands ","whose ","blood ","young ","pray ","cause ","being ","told ","twenty ","eyes ","face ","fire ","servants ","fear ","left ","again","deliver ","side ","delivered ","thus ","Saul ","glory ","laid ","themselves ","turned ","very ","death","gathered ","kings ","priests ","year ","kingdom ","sword","Christ ","much ","together","daughter ","mighty ","turn ","another ","Jerusalem ","such ","woman ","together ","destroy ","Wherefore ","drink ","tabernacle ","between ","wicked ","priest","love ","seen ","smote ","children","concerning ","fell ","tribe ","These ","full ","whole ","begat ","offer ","there","cometh ","water","flesh ","seek ","mouth ","little ","fathers ","mount ","spirit ","hosts","meat ","spoken ","dwelt ","There ","brother","peace ","another","heaven ","Solomon ","servants","stand ","Aaron ","covenant ","sight ","Because ","altar ","mother","inhabitants ","bread ","mercy ","brethren ","written ","himself","strong ","surely ","servant","Jacob ","serve ","certain ","brother ","wilderness","Babylon","waters ","congregation","known ","princes ","silver","nations ","return ","cannot ","congregation ","though ","above ","angel ","therein","power ","having ","water ","began ","praise ","sword ","reigned ","within ","multitude ","could ","third ","righteousness","sacrifice ","throughout ","enemies","receive ","Joshua ","departed ","lifted ","passed ","whether ","manner ","judgment ","righteous ","thirty ","nations","blessed ","iniquity","wherein ","Pharaoh","received ","Levites ","priests","inheritance ","carried ","gather ","themselves","disciples ","returned ","daughters ","second ","righteousness ","filled ","judgment","nothing ","offerings","Philistines ","commandment ","number ","prophet ","Moreover ","elders ","whatsoever ","Joseph ","become ","silver ","thyself ","border ","broken ","morning","strength ","Father ","whosoever ","offerings ","iniquity ","offered ","prophets","unclean ","Pharaoh ","captain ","Abraham ","therefore","wilderness ","Blessed ","Philistines","vessels ","yourselves ","prophets ","daughters","destroyed ","seventh ","enemies ","thousand","numbered ","appointed ","wherewith ","followed ","Jeremiah ","disciples","sanctuary","Hezekiah ","captains ","inheritance","neighbour","tabernacle","commandments","knowledge ","threescore ","wherefore ","understanding","generations","mountains ","commandments ","everlasting ","understanding ","Nevertheless ","Nebuchadnezzar "];
+  var bookDictionary = null;
+
+  function decodeBook(text) {
+    if (!bookDictionary) {
+      bookDictionary = {};
+      for (var i = 0; i < BOOK_WORDS.length; i++) {
+        var code;
+        if (i < 62) {
+          code = '^' + BOOK_ALPHABET.charAt(i);
+        } else {
+          var n = i - 62;
+          code = '~' + BOOK_ALPHABET.charAt(Math.floor(n / 62)) + BOOK_ALPHABET.charAt(n % 62);
+        }
+        bookDictionary[code] = BOOK_WORDS[i];
+      }
+    }
+    return text.replace(/\^[A-Za-z0-9]|~[A-Za-z0-9]{2}/g, function (token) {
+      return bookDictionary.hasOwnProperty(token) ? bookDictionary[token] : token;
+    });
+  }
 
   function loadBook(index, done) {
-    if (cache.index === index && cache.data) { done(null, cache.data); return; }
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', 'books/' + BOOKS[index][0] + '.json', true);
-    xhr.onreadystatechange = function () {
-      var data;
-      if (xhr.readyState !== 4) { return; }
-      if ((xhr.status >= 200 && xhr.status < 300) || (xhr.status === 0 && xhr.responseText)) {
-        try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
+    var code = BOOKS[index][0];
+    if (bookCache.index === index && bookCache.data) {
+      done(null, bookCache.data);
+      return;
+    }
+    xhrGet('offline-books/' + code + '.txt', function (err, text) {
+      var data = null;
+      var saved;
+      if (!err && text) {
+        text = decodeBook(text);
+        data = parseJSON(text);
         if (data && data.chapters) {
-          cache.index = index;
-          cache.data = data;
+          bookCache.index = index;
+          bookCache.data = data;
+          rememberBookFile(code, text);
           done(null, data);
           return;
         }
       }
-      done('Could not load ' + BOOKS[index][1] + '. Please check the connection and try again.', null);
-    };
-    try { xhr.send(null); } catch (e) { done('Could not load ' + BOOKS[index][1] + '.', null); }
+      saved = lsGet(BOOK_PREFIX + code);
+      if (saved) {
+        data = parseJSON(saved);
+        if (data && data.chapters) {
+          bookCache.index = index;
+          bookCache.data = data;
+          done(null, data);
+          return;
+        }
+      }
+      done('Could not load ' + BOOKS[index][1] + '. If you are offline, turn Wi-Fi on and tap Download all for offline on the Update tab.', null);
+    });
   }
-
-  /* ---------- drawing a chapter ---------- */
 
   function addVerseText(parent, text, spans) {
     var pos = 0, i, s, span;
     if (!spans || !spans.length) {
-      parent.appendChild(document.createTextNode(text));
+      parent.appendChild(textNode(text));
       return;
     }
     for (i = 0; i < spans.length; i++) {
       s = spans[i];
-      if (s[0] > pos) { parent.appendChild(document.createTextNode(text.substring(pos, s[0]))); }
+      if (s[0] > pos) { parent.appendChild(textNode(text.substring(pos, s[0]))); }
       span = document.createElement('span');
       span.className = 'red';
-      span.appendChild(document.createTextNode(text.substring(s[0], s[1])));
+      span.appendChild(textNode(text.substring(s[0], s[1])));
       parent.appendChild(span);
       pos = s[1];
     }
-    if (pos < text.length) { parent.appendChild(document.createTextNode(text.substring(pos))); }
+    if (pos < text.length) { parent.appendChild(textNode(text.substring(pos))); }
   }
 
   function drawChapter(data) {
     var box = $('verses');
     var verses = data.chapters[state.chapter - 1] || [];
-    var i, v, text, spans, title, p, num, body, h;
+    var i, v, text, spans, title, p, num, body, h, shifted, k;
     clearNode(box);
     h = document.createElement('h1');
     h.className = 'chapter-title';
-    h.appendChild(document.createTextNode(bookLabel(state.book) + ' ' + state.chapter));
+    h.appendChild(textNode(bookLabel(state.book) + ' ' + state.chapter));
     box.appendChild(h);
     for (i = 0; i < verses.length; i++) {
       v = verses[i];
@@ -225,13 +424,13 @@
       if (title) {
         p = document.createElement('p');
         p.className = 'psalm-title';
-        p.appendChild(document.createTextNode(title));
+        p.appendChild(textNode(title));
         box.appendChild(p);
         if (text.substring(0, title.length) === title) {
           text = text.substring(title.length).replace(/^\s+/, '');
           if (spans) {
-            var shifted = [];
-            for (var k = 0; k < spans.length; k++) {
+            shifted = [];
+            for (k = 0; k < spans.length; k++) {
               shifted.push([spans[k][0] - (v.t.length - text.length), spans[k][1] - (v.t.length - text.length)]);
             }
             spans = shifted;
@@ -242,7 +441,7 @@
       p.className = 'verse';
       num = document.createElement('span');
       num.className = 'verse-number';
-      num.appendChild(document.createTextNode(String(i + 1)));
+      num.appendChild(textNode(String(i + 1)));
       p.appendChild(num);
       body = document.createElement('span');
       body.className = 'verse-text';
@@ -252,91 +451,82 @@
     }
   }
 
-  function updateChrome() {
-    var b = BOOKS[state.book];
-    $('bookBtn').firstChild.nodeValue = bookLabel(state.book);
-    $('chapterBtn').firstChild.nodeValue = 'Chapter ' + state.chapter;
-    document.title = b[1] + ' ' + state.chapter + ' | King James Bible';
-    var atStart = state.book === 0 && state.chapter === 1;
-    var atEnd = state.book === BOOKS.length - 1 && state.chapter === b[2];
-    $('prevTop').disabled = atStart;
-    $('prevBottom').disabled = atStart;
-    $('nextTop').disabled = atEnd;
-    $('nextBottom').disabled = atEnd;
-    var prev = previousPlace(), next = nextPlace();
-    $('prevBottom').firstChild.nodeValue = prev ? '\u2039 ' + label(prev) : '\u2039 Previous';
-    $('nextBottom').firstChild.nodeValue = next ? label(next) + ' \u203A' : 'Next \u203A';
-  }
-
-  function label(place) {
-    return BOOKS[place.book][1] + ' ' + place.chapter;
-  }
-
   function previousPlace() {
     if (state.chapter > 1) { return { book: state.book, chapter: state.chapter - 1 }; }
     if (state.book > 0) { return { book: state.book - 1, chapter: BOOKS[state.book - 1][2] }; }
     return null;
   }
-
   function nextPlace() {
     if (state.chapter < BOOKS[state.book][2]) { return { book: state.book, chapter: state.chapter + 1 }; }
     if (state.book < BOOKS.length - 1) { return { book: state.book + 1, chapter: 1 }; }
     return null;
   }
 
-  function scrollTop() {
-    try { window.scrollTo(0, 0); } catch (e) {}
-    document.body.scrollTop = 0;
-    document.documentElement.scrollTop = 0;
+  function updateChrome() {
+    var b = BOOKS[state.book];
+    var atStart = state.book === 0 && state.chapter === 1;
+    var atEnd = state.book === BOOKS.length - 1 && state.chapter === b[2];
+    $('bookBtn').firstChild.nodeValue = bookLabel(state.book);
+    $('chapterBtn').firstChild.nodeValue = 'Chapter ' + state.chapter;
+    document.title = b[1] + ' ' + state.chapter + ' | King James Bible';
+    $('prevTop').disabled = atStart;
+    $('prevBottom').disabled = atStart;
+    $('nextTop').disabled = atEnd;
+    $('nextBottom').disabled = atEnd;
   }
 
-  function show(book, chapter) {
+  function showChapter(book, chapter, keepScroll) {
     var token = ++loadToken;
     state.book = book;
     state.chapter = chapter;
     updateChrome();
-    $('status').firstChild.nodeValue = 'Loading\u2026';
-    $('status').style.display = 'block';
+    $('bibleStatus').style.display = 'block';
+    $('bibleStatus').firstChild.nodeValue = 'Loading\u2026';
     loadBook(book, function (err, data) {
+      var y;
       if (token !== loadToken) { return; }
       if (err) {
         clearNode($('verses'));
-        $('status').firstChild.nodeValue = err;
+        $('bibleStatus').firstChild.nodeValue = err;
         return;
       }
-      $('status').style.display = 'none';
+      $('bibleStatus').style.display = 'none';
       drawChapter(data);
       savePlace();
-      scrollTop();
+      if (keepScroll && state.restoreScroll !== null) {
+        y = state.restoreScroll;
+        state.restoreScroll = null;
+        setScroll(y);
+      } else {
+        state.restoreScroll = null;
+        setScroll(0);
+        lsSet(KEY_SCROLL, 0);
+      }
     });
   }
 
   function goPrevious() {
     var p = previousPlace();
-    if (p) { show(p.book, p.chapter); }
+    if (p) { showChapter(p.book, p.chapter, false); }
   }
   function goNext() {
     var n = nextPlace();
-    if (n) { show(n.book, n.chapter); }
+    if (n) { showChapter(n.book, n.chapter, false); }
   }
 
-  /* ---------- pickers ---------- */
-
   function openOverlay(id) {
+    stopCardAudio();
     $('booksOverlay').style.display = 'none';
     $('chaptersOverlay').style.display = 'none';
+    $('cardOverlay').style.display = 'none';
     $(id).style.display = 'block';
     $(id).scrollTop = 0;
   }
-
   function closeOverlays() {
+    stopCardAudio();
     $('booksOverlay').style.display = 'none';
     $('chaptersOverlay').style.display = 'none';
-  }
-
-  function padBook(index) {
-    var n = index + 1;
-    return n < 10 ? '0' + n : String(n);
+    $('cardOverlay').style.display = 'none';
   }
 
   function makeBookButton(index) {
@@ -345,10 +535,10 @@
     b.type = 'button';
     b.className = 'book-choice';
     num.className = 'book-num';
-    num.appendChild(document.createTextNode(padBook(index)));
+    num.appendChild(textNode((index + 1 < 10 ? '0' : '') + String(index + 1)));
     b.appendChild(num);
-    b.appendChild(document.createTextNode(BOOKS[index][1]));
-    if (index === state.book) { addClass(b, 'current'); }
+    b.appendChild(textNode(BOOKS[index][1]));
+    if (index === state.book) { addClass(b, 'current-choice'); }
     on(b, 'click', function () {
       state.pickBook = index;
       openChapterPicker();
@@ -365,31 +555,23 @@
     var split = start + Math.ceil(count / 2);
     var i;
     hd.className = 'group-title';
-    hd.appendChild(document.createTextNode(title));
+    hd.appendChild(textNode(title));
     list.appendChild(hd);
     cols.className = 'book-cols';
     leftCol.className = 'book-col';
     rightCol.className = 'book-col';
-    for (i = start; i < split; i++) {
-      leftCol.appendChild(makeBookButton(i));
-    }
-    for (i = split; i < end; i++) {
-      rightCol.appendChild(makeBookButton(i));
-    }
+    for (i = start; i < split; i++) { leftCol.appendChild(makeBookButton(i)); }
+    for (i = split; i < end; i++) { rightCol.appendChild(makeBookButton(i)); }
     cols.appendChild(leftCol);
     cols.appendChild(rightCol);
     list.appendChild(cols);
   }
 
-  function buildBookList() {
+  function openBookPicker() {
     var list = $('bookList');
     clearNode(list);
     appendBookGroup(list, 'Old Testament', 0, 39);
     appendBookGroup(list, 'New Testament', 39, BOOKS.length);
-  }
-
-  function openBookPicker() {
-    buildBookList();
     openOverlay('booksOverlay');
   }
 
@@ -401,22 +583,1778 @@
     clearNode(grid);
     for (i = 1; i <= BOOKS[book][2]; i++) {
       (function (chapter) {
-        var b = makeButton('chapter-choice', String(chapter), function () {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chapter-choice';
+        b.appendChild(textNode(String(chapter)));
+        if (book === state.book && chapter === state.chapter) { addClass(b, 'current-choice'); }
+        on(b, 'click', function () {
           closeOverlays();
-          show(book, chapter);
+          showChapter(book, chapter, false);
         });
-        if (book === state.book && chapter === state.chapter) { addClass(b, 'current'); }
         grid.appendChild(b);
       })(i);
     }
     openOverlay('chaptersOverlay');
   }
 
-  function start() {
-    restore();
-    applySize();
+  /* ---------- Library ---------- */
 
-    on($('swordBtn'), 'click', openBookPicker);
+  function loadLibrary(done) {
+    if (state.library) { done(null, state.library); return; }
+    xhrGet('library.json', function (err, text) {
+      var data = null;
+      var saved;
+      if (!err && text) {
+        data = parseJSON(text);
+        if (data && data.books) {
+          state.library = data;
+          lsSet(KEY_LIB_JSON, text);
+          done(null, data);
+          return;
+        }
+      }
+      saved = lsGet(KEY_LIB_JSON);
+      data = saved ? parseJSON(saved) : null;
+      if (data && data.books) {
+        state.library = data;
+        done(null, data);
+        return;
+      }
+      done('The Library could not be loaded.', null);
+    });
+  }
+
+  function findLibBook(id) {
+    var books = state.library && state.library.books ? state.library.books : [];
+    var i;
+    for (i = 0; i < books.length; i++) {
+      if (books[i].id === id) { return books[i]; }
+    }
+    return null;
+  }
+
+  function drawLibraryList() {
+    var box = $('libraryList');
+    var books = state.library.books || [];
+    var i, btn, title, blurb, shelf, lastShelf = '';
+    $('libraryList').style.display = 'block';
+    $('libraryBook').style.display = 'none';
+    clearNode(box);
+    shelf = document.createElement('h1');
+    shelf.className = 'chapter-title';
+    shelf.appendChild(textNode('Library'));
+    box.appendChild(shelf);
+    for (i = 0; i < books.length; i++) {
+      (function (book) {
+        if (book.shelf && book.shelf !== lastShelf) {
+          var h = document.createElement('h2');
+          h.className = 'shelf-title';
+          h.appendChild(textNode(book.shelf));
+          box.appendChild(h);
+          lastShelf = book.shelf;
+        }
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'library-card';
+        title = document.createElement('div');
+        title.appendChild(textNode(book.title));
+        btn.appendChild(title);
+        if (book.blurb) {
+          blurb = document.createElement('p');
+          blurb.className = 'blurb';
+          blurb.appendChild(textNode(book.blurb));
+          btn.appendChild(blurb);
+        }
+        on(btn, 'click', function () {
+          state.libOpen = book.id;
+          lsSet(KEY_LIB_BOOK, book.id);
+          lsSet(KEY_LIB_SCROLL, 0);
+          drawLibraryBook(book, false);
+        });
+        box.appendChild(btn);
+      })(books[i]);
+    }
+  }
+
+  function drawLibraryBook(book, restore) {
+    var box = $('libraryBook');
+    var blocks = book.blocks || [];
+    var i, el, back, y;
+    $('libraryList').style.display = 'none';
+    box.style.display = 'block';
+    clearNode(box);
+    back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'back-list';
+    back.appendChild(textNode('\u2039 Library'));
+    on(back, 'click', function () {
+      state.libOpen = null;
+      lsSet(KEY_LIB_BOOK, '');
+      lsSet(KEY_LIB_SCROLL, 0);
+      drawLibraryList();
+      setScroll(0);
+    });
+    box.appendChild(back);
+    for (i = 0; i < blocks.length; i++) {
+      el = document.createElement(blocks[i].type === 'h1' || blocks[i].type === 'h2' || blocks[i].type === 'h3' ? blocks[i].type : 'p');
+      if (blocks[i].type === 'h2') { el.className = 'lib-h2'; }
+      else if (blocks[i].type === 'h3') { el.className = 'lib-h3'; }
+      else if (blocks[i].type === 'li' || blocks[i].type === 'ol') {
+        el.className = 'lib-li';
+        el.appendChild(textNode((blocks[i].type === 'ol' ? (i) : '\u2022 ') ));
+      } else { el.className = 'lib-p'; }
+      if (blocks[i].type === 'ol') {
+        clearNode(el);
+        el.appendChild(textNode(String(olNumber(blocks, i)) + '. ' + blocks[i].text));
+      } else if (blocks[i].type === 'li') {
+        clearNode(el);
+        el.appendChild(textNode('\u2022 ' + blocks[i].text));
+      } else {
+        el.appendChild(textNode(blocks[i].text));
+      }
+      box.appendChild(el);
+    }
+    if (restore) {
+      y = toInt(lsGet(KEY_LIB_SCROLL));
+      if (!isNaN(y) && y > 0) { setScroll(y); }
+    } else {
+      setScroll(0);
+    }
+  }
+
+  function olNumber(blocks, index) {
+    var n = 0;
+    var i;
+    for (i = 0; i <= index; i++) {
+      if (blocks[i].type === 'ol') { n += 1; }
+      else if (i < index) { n = 0; }
+    }
+    return n;
+  }
+
+  function drawLibrary() {
+    loadLibrary(function (err, data) {
+      var id, book;
+      if (err) {
+        $('libraryList').style.display = 'block';
+        $('libraryBook').style.display = 'none';
+        clearNode($('libraryList'));
+        $('libraryList').appendChild(textNode(err));
+        return;
+      }
+      id = state.libOpen;
+      if (id === null) { id = lsGet(KEY_LIB_BOOK); }
+      book = id ? findLibBook(id) : null;
+      if (book) {
+        state.libOpen = book.id;
+        drawLibraryBook(book, true);
+      } else {
+        drawLibraryList();
+      }
+    });
+  }
+
+  /* ---------- Sounds ---------- */
+
+  function loadSounds(done) {
+    if (state.sounds) { done(null, state.sounds); return; }
+    xhrGet('sounds.json', function (err, text) {
+      var data = null;
+      var saved;
+      if (!err && text) {
+        data = parseJSON(text);
+        if (data && data.cards) {
+          state.sounds = data;
+          lsSet(KEY_SND_JSON, text);
+          done(null, data);
+          return;
+        }
+      }
+      saved = lsGet(KEY_SND_JSON);
+      data = saved ? parseJSON(saved) : null;
+      if (data && data.cards) {
+        state.sounds = data;
+        done(null, data);
+        return;
+      }
+      done('The sound cards could not be loaded.', null);
+    });
+  }
+
+  function addMarked(parent, text, marks) {
+    var pos = 0;
+    var i, a, b, span;
+    text = text == null ? '' : String(text);
+    if (!marks || !marks.length) {
+      parent.appendChild(textNode(text));
+      return;
+    }
+    for (i = 0; i < marks.length; i++) {
+      a = marks[i][0];
+      b = marks[i][1];
+      if (a > pos) { parent.appendChild(textNode(text.substring(pos, a))); }
+      span = document.createElement('span');
+      span.className = 'hl';
+      span.appendChild(textNode(text.substring(a, b)));
+      parent.appendChild(span);
+      pos = b;
+    }
+    if (pos < text.length) { parent.appendChild(textNode(text.substring(pos))); }
+  }
+
+  function cardMatches(card, query, group) {
+    var hay, i;
+    if (group && group !== 'All' && card.group !== group) { return false; }
+    if (!query) { return true; }
+    hay = [card.plainCue, card.ipa, card.spellings, card.howToSay, card.kjbPhrase, card.kjbRef, card.subgroup, card.group].join(' ');
+    for (i = 0; i < card.anchorWords.length; i++) { hay += ' ' + card.anchorWords[i]; }
+    for (i = 0; i < card.everydayWords.length; i++) { hay += ' ' + card.everydayWords[i]; }
+    for (i = 0; i < card.backVerses.length; i++) { hay += ' ' + card.backVerses[i].ref + ' ' + card.backVerses[i].text; }
+    return hay.toLowerCase().indexOf(query.toLowerCase()) !== -1;
+  }
+
+  function soundGroupClass(card) {
+    var groups = {
+      'Short vowels': 'sound-short',
+      'Long vowels': 'sound-long',
+      'Diphthongs': 'sound-diph',
+      'Consonants — pairs': 'sound-pairs',
+      'Consonants — single sounds': 'sound-single'
+    };
+    return groups[card.subgroup] || '';
+  }
+
+  function createListenIcon() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    var title = document.createElementNS(ns, 'title');
+    var speaker = document.createElementNS(ns, 'path');
+    var waves = document.createElementNS(ns, 'path');
+    svg.setAttribute('class', 'listen-icon');
+    svg.setAttribute('width', '18');
+    svg.setAttribute('height', '18');
+    svg.setAttribute('viewBox', '2 2 20 20');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Listen');
+    svg.setAttribute('focusable', 'false');
+    title.appendChild(document.createTextNode('Listen'));
+    svg.appendChild(title);
+    speaker.setAttribute('d', 'M3 9h4l5-4v14l-5-4H3z');
+    speaker.setAttribute('fill', '#FFFFFF');
+    speaker.setAttribute('class', 'listen-icon-speaker');
+    waves.setAttribute('d', 'M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13');
+    waves.setAttribute('fill', 'none');
+    waves.setAttribute('stroke', '#FFFFFF');
+    waves.setAttribute('stroke-width', '2');
+    waves.setAttribute('stroke-linecap', 'round');
+    waves.setAttribute('class', 'listen-icon-waves');
+    svg.appendChild(speaker);
+    svg.appendChild(waves);
+    return svg;
+  }
+
+  function fillFront(parent, card, big) {
+    var p, i, fm = card.frontMarks || {};
+    p = document.createElement('p');
+    p.className = 'sound-top';
+    p.appendChild(textNode('Card ' + card.number + ' of 44 · ' + card.subgroup + ' · Front'));
+    parent.appendChild(p);
+    p = document.createElement('p');
+    p.className = 'sound-cue';
+    addMarked(p, card.plainCue, fm.cue);
+    parent.appendChild(p);
+    p = document.createElement('p');
+    p.className = 'sound-line';
+    p.appendChild(textNode('Anchor words: '));
+    for (i = 0; i < card.anchorWords.length; i++) {
+      if (i) { parent.appendChild(textNode('')); p.appendChild(textNode('   ')); }
+      addMarked(p, card.anchorWords[i], fm.anchors ? fm.anchors[i] : null);
+    }
+    parent.appendChild(p);
+    p = document.createElement('p');
+    p.className = 'sound-line';
+    p.appendChild(textNode('Spellings: ' + card.spellings));
+    parent.appendChild(p);
+    p = document.createElement('p');
+    p.className = 'sound-line';
+    p.appendChild(textNode('How to say it: '));
+    addMarked(p, card.howToSay, fm.how);
+    parent.appendChild(p);
+    p = document.createElement('p');
+    p.className = 'sound-line';
+    p.appendChild(textNode('Everyday words: '));
+    for (i = 0; i < card.everydayWords.length; i++) {
+      if (i) { p.appendChild(textNode('   ')); }
+      addMarked(p, card.everydayWords[i], fm.everyday ? fm.everyday[i] : null);
+    }
+    parent.appendChild(p);
+    if (!big) {
+      p = document.createElement('p');
+      p.className = 'audio-soon';
+      if (cardRecording(card, 'front')) {
+        p.className = 'sound-listen-icon';
+        p.appendChild(createListenIcon());
+      } else {
+        p.appendChild(textNode('Audio coming soon'));
+      }
+      parent.appendChild(p);
+    }
+  }
+
+  function fillBack(parent, card) {
+    var p, i, v;
+    p = document.createElement('p');
+    p.className = 'sound-top';
+    p.appendChild(textNode('Card ' + card.number + ' of 44 · ' + card.plainCue + ' · Back'));
+    parent.appendChild(p);
+    for (i = 0; i < card.backVerses.length; i++) {
+      v = card.backVerses[i];
+      p = document.createElement('p');
+      p.className = 'sound-top';
+      if (v.refMarks && v.refMarks.length) {
+        addMarked(p, v.ref, v.refMarks);
+      } else {
+        p.appendChild(textNode(v.ref));
+      }
+      parent.appendChild(p);
+      p = document.createElement('p');
+      p.className = 'sound-line';
+      addMarked(p, v.text, card.backMarks ? card.backMarks[i] : null);
+      parent.appendChild(p);
+    }
+    if (card.note) {
+      p = document.createElement('p');
+      p.className = 'sound-note';
+      p.appendChild(textNode(card.note));
+      parent.appendChild(p);
+    }
+  }
+
+  /* ---------- Robin's approved recordings ---------- */
+  var cardPlayer = null;
+  var cardPlayerButton = null;
+  var cardPlayerError = null;
+  var cardPlaying = false;
+
+  function cardRecording(card, side) {
+    if (!card || !card.recordings) { return null; }
+    var src = side === 'back' ? card.recordings.back : card.recordings.front;
+    if (typeof src !== 'string' || !src) { return null; }
+    /* Audio streams over Wi-Fi; the version identifies the compressed recordings. */
+    return src + '?v=55';
+  }
+
+  function setCardPlayerLabel(btn, playing) {
+    if (!btn) { return; }
+    clearNode(btn);
+    btn.appendChild(createListenIcon());
+    btn.appendChild(textNode(playing ? 'Stop' : 'Listen to ' + btn.getAttribute('data-side')));
+    btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    btn.setAttribute('aria-label', playing
+      ? 'Stop Robin reading the ' + btn.getAttribute('data-side') + ' of card ' + btn.getAttribute('data-card')
+      : 'Listen to Robin reading the ' + btn.getAttribute('data-side') + ' of card ' + btn.getAttribute('data-card'));
+    if (playing) { addClass(btn, 'playing'); }
+    else { removeClass(btn, 'playing'); }
+  }
+
+  function stopCardAudio() {
+    var a = cardPlayer;
+    var btn = cardPlayerButton;
+    cardPlaying = false;
+    cardPlayerButton = null;
+    cardPlayerError = null;
+    if (a) {
+      a.onended = null;
+      a.onerror = null;
+      a.onpause = null;
+      try { a.pause(); } catch (e) {}
+      try { if (a.readyState > 0) { a.currentTime = 0; } } catch (e2) {}
+    }
+    setCardPlayerLabel(btn, false);
+  }
+
+  function toggleCardAudio(card, side, btn, errBox) {
+    var src = cardRecording(card, side);
+    var a;
+    if (!src) { return; }
+    if (cardPlaying && cardPlayerButton === btn) {
+      stopCardAudio();
+      return;
+    }
+    stopCardAudio();
+    clearNode(errBox);
+    errBox.style.display = 'none';
+
+    function fail() {
+      if (cardPlayerButton !== btn) { return; }
+      stopCardAudio();
+      clearNode(errBox);
+      errBox.appendChild(textNode(navigator.onLine === false ? 'Sounds audio plays when Wi-Fi is on.' : 'The recording could not be played. Check Wi-Fi and tap Listen to try again.'));
+      errBox.style.display = 'block';
+    }
+
+    try {
+      /* Reuse one audio element and start it inside the tap for iOS 9 Safari. */
+      if (!cardPlayer) { cardPlayer = new window.Audio(); }
+      a = cardPlayer;
+      a.onended = null;
+      a.onerror = null;
+      a.onpause = null;
+      a.setAttribute('src', src);
+      a.preload = 'auto';
+      cardPlayerButton = btn;
+      cardPlayerError = errBox;
+      cardPlaying = true;
+      a.onended = function () {
+        if (cardPlayerButton === btn) { stopCardAudio(); }
+      };
+      a.onerror = fail;
+      a.onpause = function () {
+        if (cardPlayerButton === btn && a.paused) { stopCardAudio(); }
+      };
+      setCardPlayerLabel(btn, true);
+      /* Call play directly in the tap handler; older Safari returns no promise. */
+      var result = a.play();
+      if (result && typeof result.then === 'function') {
+        result.then(null, function () {
+          if (cardPlayerButton === btn && a.getAttribute('src') === src) { fail(); }
+        });
+      }
+    } catch (e) {
+      cardPlayerButton = btn;
+      fail();
+    }
+  }
+
+  function openCard(index) {
+    state.cardIndex = index;
+    state.cardSide = 'front';
+    drawBigCard();
+    openOverlay('cardOverlay');
+  }
+
+  function drawBigCard() {
+    var card = state.sounds.cards[state.cardIndex];
+    var box = $('cardBig');
+    var inner, btn, note, errBox, side;
+    stopCardAudio();
+    clearNode(box);
+    $('cardOverlayTitle').firstChild.nodeValue = 'Card ' + card.number;
+    inner = document.createElement('div');
+    inner.className = 'big-card ' + soundGroupClass(card);
+    if (state.cardSide === 'back') { fillBack(inner, card); }
+    else { fillFront(inner, card, true); }
+    side = state.cardSide;
+    if (cardRecording(card, side)) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'listen-btn';
+      btn.setAttribute('data-side', side);
+      btn.setAttribute('data-card', String(card.number));
+      setCardPlayerLabel(btn, false);
+      errBox = document.createElement('p');
+      errBox.className = 'audio-note';
+      errBox.setAttribute('role', 'status');
+      errBox.style.display = 'none';
+      (function (button, errorBox, playSide) {
+        on(button, 'click', function () { toggleCardAudio(card, playSide, button, errorBox); });
+      })(btn, errBox, side);
+      inner.appendChild(btn);
+      inner.appendChild(errBox);
+    } else {
+      btn = document.createElement('p');
+      btn.className = 'audio-soon';
+      btn.setAttribute('aria-disabled', 'true');
+      btn.appendChild(textNode('Audio coming soon'));
+      inner.appendChild(btn);
+    }
+    box.appendChild(inner);
+  }
+
+  function drawFilters() {
+    var box = $('soundFilters');
+    var groups = ['All', 'Short vowel', 'Long vowel', 'Diphthong', 'Consonant'];
+    var i;
+    clearNode(box);
+    for (i = 0; i < groups.length; i++) {
+      (function (name) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        var filterGroups = {'Short vowel': 'sound-short', 'Long vowel': 'sound-long', 'Diphthong': 'sound-diph'};
+        b.className = 'filter' + (state.soundGroup === name ? ' current' : '') + (filterGroups[name] ? ' ' + filterGroups[name] : '');
+        b.appendChild(textNode(name));
+        on(b, 'click', function () {
+          state.soundGroup = name;
+          drawSounds();
+        });
+        box.appendChild(b);
+      })(groups[i]);
+    }
+  }
+
+  function drawSounds() {
+    stopCardAudio();
+    loadSounds(function (err, data) {
+      var grid = $('soundGrid');
+      var cards, i, shown = 0, btn, card;
+      drawFilters();
+      clearNode(grid);
+      if (err) {
+        $('soundStatus').style.display = 'block';
+        $('soundStatus').textContent = err;
+        return;
+      }
+      cards = data.cards || [];
+      for (i = 0; i < cards.length; i++) {
+        card = cards[i];
+        if (!cardMatches(card, state.soundQuery, state.soundGroup)) { continue; }
+        shown += 1;
+        (function (index) {
+          btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sound-card ' + soundGroupClass(cards[i]);
+          fillFront(btn, cards[index], false);
+          on(btn, 'click', function () { openCard(index); });
+          grid.appendChild(btn);
+        })(i);
+      }
+      $('soundStatus').style.display = 'block';
+      $('soundStatus').textContent = shown + ' of ' + cards.length + ' sounds, ' + (cards.length * 2) + ' card sides';
+    });
+  }
+
+  /* ---------- Update ---------- */
+
+  function drawUpdate() {
+    var v = state.version || {};
+    var stored = lsGet(KEY_VERSION);
+    var parsed = stored ? parseJSON(stored) : null;
+    if (parsed && parsed.contentVersion) { v = parsed; state.version = parsed; }
+    if (!v.contentVersion || parseInt(v.contentVersion, 10) < parseInt(APP_VERSION, 10)) {
+      v = { contentVersion: APP_VERSION, updated: '2026-12-28' };
+      state.version = v;
+    }
+    /* Show the version of the code actually running, not a newer version file. */
+    setText($('versionLine'), 'Content version ' + APP_VERSION + ' · 2026-12-28');
+    setText($('cacheLine'), offlineDetail);
+    renderDiagnostic();
+  }
+
+  function setUpdateStatus(text) {
+    $('updateStatus').firstChild.nodeValue = text;
+  }
+
+  function cacheBust(url) {
+    return url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + String(new Date().getTime());
+  }
+
+  function refreshAppCache() {
+    var ac = window.applicationCache;
+    if (!ac || !ac.update) { return; }
+    try {
+      if (ac.status === 4) { ac.swapCache(); }
+      if (ac.status === 1) { ac.update(); }
+    } catch (e) {}
+  }
+
+  function checkUpdates() {
+    setUpdateStatus('Checking for updates…');
+    xhrGet(cacheBust('version.json'), function (err, text) {
+      var remote, current;
+      if (err || !text) {
+        setUpdateStatus('Offline — turn Wi-Fi on to check for updates');
+        drawUpdate();
+        return;
+      }
+      remote = parseJSON(text);
+      if (!remote || !remote.contentVersion) {
+        setUpdateStatus('Could not read the update information.');
+        return;
+      }
+      current = state.version && state.version.contentVersion ? String(state.version.contentVersion) : '1';
+      xhrGet(cacheBust('library.json'), function (errLib, libText) {
+        xhrGet(cacheBust('sounds.json'), function (errSnd, sndText) {
+          var changed = String(remote.contentVersion) !== current;
+          if (!errLib && libText && parseJSON(libText)) {
+            lsSet(KEY_LIB_JSON, libText);
+            state.library = parseJSON(libText);
+          }
+          if (!errSnd && sndText && parseJSON(sndText)) {
+            lsSet(KEY_SND_JSON, sndText);
+            state.sounds = parseJSON(sndText);
+          }
+          lsSet(KEY_VERSION, JSON.stringify(remote));
+          state.version = remote;
+          refreshAppCache();
+          drawUpdate();
+          if (String(remote.contentVersion) !== APP_VERSION) {
+            setUpdateStatus('Version ' + remote.contentVersion + ' is available. Close and reopen Biblia Study on Wi-Fi to use it.');
+          } else {
+            setUpdateStatus('Up to date');
+          }
+        });
+      });
+    });
+  }
+
+  function loadVersionLocal() {
+    var stored = lsGet(KEY_VERSION);
+    var parsed = stored ? parseJSON(stored) : null;
+    if (parsed && parsed.contentVersion) { state.version = parsed; }
+    xhrGet('version.json', function (err, text) {
+      var data = !err && text ? parseJSON(text) : null;
+      if (data && data.contentVersion) {
+        state.version = data;
+        lsSet(KEY_VERSION, JSON.stringify(data));
+      }
+    });
+  }
+
+
+  /* ---------- Notes, Calendar, Clock ---------- */
+
+  var KEY_NOTES = 'bd_mini_notes_v1';
+  var KEY_DAYS = 'bd_mini_reminders_v1';
+  var KEY_CLOCK = 'bd_mini_clock_v1';
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  var notes = [];
+  var openNoteId = null;
+  var noteSaveTimer = null;
+  var dayItems = [];
+  var calYear = 0;
+  var calMonth = 0;
+  var calSelected = '';
+  var clockPrefs = { hour24: true, seconds: true };
+  var timer = { minutes: 10, remaining: 600, running: false, endsAt: 0, done: false, tick: null };
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function dateKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function keyToDate(key) {
+    var p = String(key || '').split('-');
+    return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+  }
+  function longDate(d) {
+    return WEEKDAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  function shortWhen(ms) {
+    var d = new Date(ms);
+    if (isNaN(d.getTime())) { return ''; }
+    return d.getDate() + ' ' + SHORT_MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ', ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function newId() {
+    return String(new Date().getTime()) + '-' + String(Math.floor(Math.random() * 100000));
+  }
+  function trimText(s) { return String(s == null ? '' : s).replace(/^\s+|\s+$/g, ''); }
+
+  function loadList(key) {
+    var raw = lsGet(key);
+    var list = raw ? parseJSON(raw) : null;
+    if (!list || typeof list.length !== 'number') { return []; }
+    return list;
+  }
+
+  /* ----- Notes ----- */
+
+  function loadNotes() { notes = loadList(KEY_NOTES); }
+  function saveNotes() { return lsSet(KEY_NOTES, JSON.stringify(notes)); }
+
+  function findNote(id) {
+    var i;
+    for (i = 0; i < notes.length; i++) {
+      if (notes[i].id === id) { return notes[i]; }
+    }
+    return null;
+  }
+
+  function noteIsEmpty(n) {
+    return !trimText(n.title) && !trimText(n.tag) && !trimText(n.body);
+  }
+
+  function sortedNotes() {
+    var list = notes.slice(0);
+    list.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+    return list;
+  }
+
+  function noteTitleText(n) {
+    var t = trimText(n.title);
+    var body;
+    if (t) { return t; }
+    body = trimText(n.body).split('\n')[0];
+    if (body) { return body.length > 40 ? body.substring(0, 40) + '\u2026' : body; }
+    return 'Untitled note';
+  }
+
+  function noteMatches(n, q) {
+    var hay;
+    if (!q) { return true; }
+    hay = (n.title || '') + ' ' + (n.tag || '') + ' ' + (n.body || '');
+    return hay.toLowerCase().indexOf(q) !== -1;
+  }
+
+  function drawNotesList() {
+    var box = $('notesList');
+    var q = trimText($('noteSearch').value).toLowerCase();
+    var list = sortedNotes();
+    var shown = 0;
+    var i;
+    clearNode(box);
+    for (i = 0; i < list.length; i++) {
+      if (!noteMatches(list[i], q)) { continue; }
+      shown += 1;
+      (function (n) {
+        var btn = document.createElement('button');
+        var t = document.createElement('div');
+        var preview = trimText(n.body).replace(/\s+/g, ' ');
+        var p, tag, when;
+        btn.type = 'button';
+        btn.className = 'note-card';
+        t.className = 'note-card-title';
+        t.appendChild(textNode(noteTitleText(n)));
+        btn.appendChild(t);
+        if (trimText(n.tag)) {
+          tag = document.createElement('p');
+          tag.className = 'note-card-tag';
+          tag.appendChild(textNode(n.tag));
+          btn.appendChild(tag);
+        }
+        if (preview && trimText(n.title)) {
+          p = document.createElement('p');
+          p.className = 'note-card-preview';
+          p.appendChild(textNode(preview.length > 110 ? preview.substring(0, 110) + '\u2026' : preview));
+          btn.appendChild(p);
+        }
+        when = document.createElement('p');
+        when.className = 'note-card-when';
+        when.appendChild(textNode(shortWhen(n.updated)));
+        btn.appendChild(when);
+        on(btn, 'click', function () { openNote(n.id); });
+        box.appendChild(btn);
+      })(list[i]);
+    }
+    if (!notes.length) {
+      setText($('notesCount'), 'No notes yet. Tap + New note to begin.');
+    } else if (q && !shown) {
+      setText($('notesCount'), 'No notes match your search.');
+    } else if (q) {
+      setText($('notesCount'), shown + (shown === 1 ? ' note matches' : ' notes match'));
+    } else {
+      setText($('notesCount'), notes.length + (notes.length === 1 ? ' note' : ' notes') + ' saved on this iPad');
+    }
+  }
+
+  function showNotesList() {
+    flushNoteSave();
+    dropEmptyOpenNote();
+    openNoteId = null;
+    $('noteEditor').style.display = 'none';
+    $('notesListView').style.display = 'block';
+    hideDeleteConfirm();
+    drawNotesList();
+    setScroll(0);
+  }
+
+  function dropEmptyOpenNote() {
+    var n = openNoteId ? findNote(openNoteId) : null;
+    var i;
+    if (!n || !noteIsEmpty(n)) { return; }
+    for (i = 0; i < notes.length; i++) {
+      if (notes[i].id === n.id) { notes.splice(i, 1); break; }
+    }
+    saveNotes();
+  }
+
+  function openNote(id) {
+    var n = findNote(id);
+    if (!n) { return; }
+    openNoteId = id;
+    $('noteTitle').value = n.title || '';
+    $('noteTag').value = n.tag || '';
+    $('noteBody').value = n.body || '';
+    setSaveStatus('Saved on iPad', false);
+    hideDeleteConfirm();
+    $('notesListView').style.display = 'none';
+    $('noteEditor').style.display = 'block';
+    setScroll(0);
+  }
+
+  function createNote() {
+    var now = new Date().getTime();
+    var n = { id: newId(), title: '', tag: '', body: '', created: now, updated: now };
+    notes.push(n);
+    saveNotes();
+    $('noteBackupBox').style.display = 'none';
+    openNote(n.id);
+    try { $('noteTitle').focus(); } catch (e) {}
+  }
+
+  function setSaveStatus(text, problem) {
+    var el = $('noteSaveStatus');
+    el.firstChild.nodeValue = text;
+    if (problem) { addClass(el, 'save-problem'); } else { removeClass(el, 'save-problem'); }
+  }
+
+  function saveOpenNote() {
+    var n = openNoteId ? findNote(openNoteId) : null;
+    var ok;
+    if (noteSaveTimer) { clearTimeout(noteSaveTimer); noteSaveTimer = null; }
+    if (!n) { return; }
+    if (n.title === $('noteTitle').value && n.tag === $('noteTag').value && n.body === $('noteBody').value) { return; }
+    n.title = $('noteTitle').value;
+    n.tag = $('noteTag').value;
+    n.body = $('noteBody').value;
+    n.updated = new Date().getTime();
+    ok = saveNotes();
+    setSaveStatus(ok ? 'Saved on iPad' : 'Could not save \u2014 storage is full', !ok);
+  }
+
+  function flushNoteSave() {
+    if (noteSaveTimer) { saveOpenNote(); }
+  }
+
+  function noteTyped() {
+    setSaveStatus('Saving\u2026', false);
+    if (noteSaveTimer) { clearTimeout(noteSaveTimer); }
+    noteSaveTimer = setTimeout(saveOpenNote, 400);
+  }
+
+  function hideDeleteConfirm() {
+    $('noteDeleteConfirm').style.display = 'none';
+    $('noteDelete').style.display = 'inline-block';
+  }
+
+  function deleteOpenNote() {
+    var i;
+    if (noteSaveTimer) { clearTimeout(noteSaveTimer); noteSaveTimer = null; }
+    for (i = 0; i < notes.length; i++) {
+      if (notes[i].id === openNoteId) { notes.splice(i, 1); break; }
+    }
+    saveNotes();
+    openNoteId = null;
+    showNotesList();
+  }
+
+  function backupText() {
+    var list = sortedNotes();
+    var lines = ['Biblia Study notes', 'Saved on this iPad: ' + list.length + (list.length === 1 ? ' note' : ' notes'), ''];
+    var i, n;
+    for (i = 0; i < list.length; i++) {
+      n = list[i];
+      if (noteIsEmpty(n)) { continue; }
+      lines.push('--------------------');
+      lines.push('Title: ' + noteTitleText(n));
+      if (trimText(n.tag)) { lines.push('Bible link / tag: ' + n.tag); }
+      lines.push('Last edited: ' + shortWhen(n.updated));
+      lines.push('');
+      lines.push(n.body || '');
+      lines.push('');
+    }
+    return lines.join('\n');
+  }
+
+  function selectBackup() {
+    var ta = $('noteBackupText');
+    try {
+      ta.focus();
+      ta.select();
+      if (ta.setSelectionRange) { ta.setSelectionRange(0, ta.value.length); }
+    } catch (e) {}
+  }
+
+  /* ----- Calendar ----- */
+
+  function loadDays() { dayItems = loadList(KEY_DAYS); }
+  function saveDays() { return lsSet(KEY_DAYS, JSON.stringify(dayItems)); }
+
+  function itemsForDay(key) {
+    var out = [];
+    var i;
+    for (i = 0; i < dayItems.length; i++) {
+      if (dayItems[i].date === key) { out.push(dayItems[i]); }
+    }
+    return out;
+  }
+
+  function drawCalendar() {
+    var body = $('calBody');
+    var first = new Date(calYear, calMonth, 1);
+    var lead = (first.getDay() + 6) % 7;
+    var daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    var todayKey = dateKey(new Date());
+    var cell = 0;
+    var total = Math.ceil((lead + daysInMonth) / 7) * 7;
+    var tr, td, day;
+    setText($('calTitle'), MONTHS[calMonth] + ' ' + calYear);
+    clearNode(body);
+    tr = document.createElement('tr');
+    for (cell = 0; cell < total; cell++) {
+      td = document.createElement('td');
+      day = cell - lead + 1;
+      if (day < 1 || day > daysInMonth) {
+        td.className = 'cal-empty';
+      } else {
+        td.appendChild(makeDayButton(day, todayKey));
+      }
+      tr.appendChild(td);
+      if (cell % 7 === 6) {
+        body.appendChild(tr);
+        tr = document.createElement('tr');
+      }
+    }
+    drawDayItems();
+  }
+
+  function makeDayButton(day, todayKey) {
+    var key = calYear + '-' + pad2(calMonth + 1) + '-' + pad2(day);
+    var btn = document.createElement('button');
+    var num = document.createElement('span');
+    var dot;
+    var count = itemsForDay(key).length;
+    btn.type = 'button';
+    btn.className = 'cal-day';
+    btn.setAttribute('data-date', key);
+    num.className = 'cal-num';
+    num.appendChild(textNode(String(day)));
+    btn.appendChild(num);
+    if (count) {
+      dot = document.createElement('span');
+      dot.className = 'cal-dot';
+      btn.appendChild(dot);
+    }
+    if (key === todayKey) { addClass(btn, 'cal-today'); }
+    if (key === calSelected) { addClass(btn, 'cal-selected'); }
+    on(btn, 'click', function () {
+      calSelected = key;
+      drawCalendar();
+    });
+    return btn;
+  }
+
+  function goMonth(step) {
+    var d = new Date(calYear, calMonth + step, 1);
+    calYear = d.getFullYear();
+    calMonth = d.getMonth();
+    drawCalendar();
+  }
+
+  function goToday() {
+    var now = new Date();
+    calYear = now.getFullYear();
+    calMonth = now.getMonth();
+    calSelected = dateKey(now);
+    drawCalendar();
+  }
+
+  function drawDayItems() {
+    var box = $('dayItems');
+    var list = itemsForDay(calSelected);
+    var i;
+    var d = keyToDate(calSelected);
+    var todayKey = dateKey(new Date());
+    setText($('calDayTitle'), (calSelected === todayKey ? 'Today \u00b7 ' : '') + longDate(d));
+    clearNode(box);
+    if (!list.length) {
+      var p = document.createElement('p');
+      p.className = 'clock-empty';
+      p.appendChild(textNode('Nothing added for this day.'));
+      box.appendChild(p);
+      return;
+    }
+    for (i = 0; i < list.length; i++) {
+      box.appendChild(makeDayItemRow(list[i], drawCalendar));
+    }
+  }
+
+  function makeDayItemRow(item, redraw) {
+    var row = document.createElement('div');
+    var tick = document.createElement('button');
+    var text = document.createElement('div');
+    var del = document.createElement('button');
+    var confirm = document.createElement('div');
+    var yes = document.createElement('button');
+    var no = document.createElement('button');
+    row.className = 'day-item' + (item.done ? ' done' : '');
+    tick.type = 'button';
+    tick.className = 'day-tick';
+    tick.setAttribute('aria-label', item.done ? 'Mark not done' : 'Mark done');
+    tick.appendChild(textNode(item.done ? '\u2713' : '\u25CB'));
+    on(tick, 'click', function () {
+      item.done = !item.done;
+      saveDays();
+      redraw();
+    });
+    text.className = 'day-text';
+    text.appendChild(textNode(item.text));
+    del.type = 'button';
+    del.className = 'day-del';
+    del.appendChild(textNode('\u2715'));
+    del.setAttribute('aria-label', 'Delete');
+    confirm.className = 'day-confirm';
+    confirm.style.display = 'none';
+    confirm.appendChild(textNode('Delete? '));
+    yes.type = 'button';
+    yes.className = 'tool';
+    yes.appendChild(textNode('Yes'));
+    no.type = 'button';
+    no.className = 'tool';
+    no.appendChild(textNode('Cancel'));
+    confirm.appendChild(yes);
+    confirm.appendChild(document.createTextNode(' '));
+    confirm.appendChild(no);
+    on(del, 'click', function () { confirm.style.display = 'block'; });
+    on(no, 'click', function () { confirm.style.display = 'none'; });
+    on(yes, 'click', function () {
+      var i;
+      for (i = 0; i < dayItems.length; i++) {
+        if (dayItems[i].id === item.id) { dayItems.splice(i, 1); break; }
+      }
+      saveDays();
+      redraw();
+    });
+    row.appendChild(tick);
+    row.appendChild(del);
+    row.appendChild(text);
+    row.appendChild(confirm);
+    return row;
+  }
+
+  function addDayItem() {
+    var text = trimText($('dayItemText').value);
+    if (!text) { return; }
+    dayItems.push({ id: newId(), date: calSelected, text: text, done: false });
+    saveDays();
+    $('dayItemText').value = '';
+    drawCalendar();
+  }
+
+  /* ----- Clock ----- */
+
+  function loadClockPrefs() {
+    var raw = lsGet(KEY_CLOCK);
+    var p = raw ? parseJSON(raw) : null;
+    if (p && typeof p === 'object') {
+      clockPrefs.hour24 = p.hour24 !== false;
+      clockPrefs.seconds = p.seconds !== false;
+    }
+  }
+  function saveClockPrefs() { lsSet(KEY_CLOCK, JSON.stringify(clockPrefs)); }
+
+  function drawClock() {
+    var now = new Date();
+    var h = now.getHours();
+    var ampm = '';
+    var box = $('clockTime');
+    var span;
+    if (!clockPrefs.hour24) {
+      ampm = h >= 12 ? 'pm' : 'am';
+      h = h % 12;
+      if (h === 0) { h = 12; }
+    }
+    clearNode(box);
+    box.appendChild(textNode((clockPrefs.hour24 ? pad2(h) : String(h)) + ':' + pad2(now.getMinutes())));
+    if (clockPrefs.seconds) {
+      span = document.createElement('span');
+      span.className = 'clock-secs';
+      span.appendChild(textNode(pad2(now.getSeconds())));
+      box.appendChild(span);
+    }
+    if (ampm) {
+      span = document.createElement('span');
+      span.className = 'clock-ampm';
+      span.appendChild(textNode(ampm));
+      box.appendChild(span);
+    }
+    setText($('clockDate'), longDate(now));
+    setText($('clockHour'), clockPrefs.hour24 ? '12-hour' : '24-hour');
+    setText($('clockSeconds'), clockPrefs.seconds ? 'Hide seconds' : 'Show seconds');
+    if ($('tabTime')) { setText($('tabTime'), pad2(now.getHours()) + ':' + pad2(now.getMinutes())); }
+  }
+
+  function drawClockToday() {
+    var box = $('clockTodayItems');
+    var key = dateKey(new Date());
+    var list = itemsForDay(key);
+    var open = 0;
+    var i;
+    clearNode(box);
+    for (i = 0; i < list.length; i++) { if (!list[i].done) { open += 1; } }
+    setText($('clockTodayTitle'), 'Today' + (list.length ? ' \u00b7 ' + open + ' to do' : ''));
+    if (!list.length) {
+      var p = document.createElement('p');
+      p.className = 'clock-empty';
+      p.appendChild(textNode('Nothing added for today.'));
+      box.appendChild(p);
+      return;
+    }
+    for (i = 0; i < list.length; i++) {
+      box.appendChild(makeDayItemRow(list[i], function () { drawClockToday(); }));
+    }
+  }
+
+  function timerSecondsLeft() {
+    if (!timer.running) { return timer.remaining; }
+    return Math.max(0, Math.ceil((timer.endsAt - new Date().getTime()) / 1000));
+  }
+
+  function drawTimer() {
+    var left = timerSecondsLeft();
+    var m = Math.floor(left / 60);
+    var s = left % 60;
+    var ids = ['timer10', 'timer20', 'timer30'];
+    var mins = [10, 20, 30];
+    var i;
+    if (timer.running && left <= 0) {
+      timer.running = false;
+      timer.remaining = 0;
+      timer.done = true;
+    }
+    setText($('timerDisplay'), pad2(m) + ':' + pad2(s));
+    setText($('timerStart'), timer.running ? 'Pause' : (timer.done ? 'Start again' : (timer.remaining < timer.minutes * 60 ? 'Resume' : 'Start')));
+    $('timerDone').style.display = timer.done ? 'block' : 'none';
+    for (i = 0; i < ids.length; i++) {
+      if (mins[i] === timer.minutes) { addClass($(ids[i]), 'current-choice'); }
+      else { removeClass($(ids[i]), 'current-choice'); }
+    }
+  }
+
+  function setTimerMinutes(min) {
+    timer.minutes = min;
+    timer.remaining = min * 60;
+    timer.running = false;
+    timer.done = false;
+    drawTimer();
+  }
+
+  function toggleTimer() {
+    if (timer.running) {
+      timer.remaining = timerSecondsLeft();
+      timer.running = false;
+    } else {
+      if (timer.done || timer.remaining <= 0) { timer.remaining = timer.minutes * 60; }
+      timer.done = false;
+      timer.endsAt = new Date().getTime() + timer.remaining * 1000;
+      timer.running = true;
+    }
+    drawTimer();
+  }
+
+  function resetTimer() {
+    timer.remaining = timer.minutes * 60;
+    timer.running = false;
+    timer.done = false;
+    drawTimer();
+  }
+
+  function tickClock() {
+    drawClock();
+    if (timer.running || timer.done) { drawTimer(); }
+    if (state.tab === 'clock') { drawClockTodayIfDateChanged(); }
+  }
+
+  var clockTodayKey = '';
+  function drawClockTodayIfDateChanged() {
+    var key = dateKey(new Date());
+    if (key !== clockTodayKey) {
+      clockTodayKey = key;
+      drawClockToday();
+    }
+  }
+
+  function fitTabs() {
+    var tabs = $('tabs');
+    var kids = tabs.childNodes;
+    var firstTop = -1;
+    var two = false;
+    var i, k;
+    for (i = 0; i < kids.length; i++) {
+      k = kids[i];
+      if (k.nodeType !== 1 || !k.offsetHeight) { continue; }
+      if (firstTop < 0) { firstTop = k.offsetTop; }
+      else if (k.offsetTop > firstTop + 20) { two = true; }
+    }
+    if (two) { addClass(document.body, 'tabs-two-rows'); }
+    else { removeClass(document.body, 'tabs-two-rows'); }
+  }
+
+  function bindPlanner() {
+    var ids = ['noteTitle', 'noteTag', 'noteBody'];
+    var i;
+    loadNotes();
+    loadDays();
+    loadClockPrefs();
+
+    on($('tabNotes'), 'click', function () { showTab('notes'); });
+    on($('tabCalendar'), 'click', function () { showTab('calendar'); });
+    on($('tabClock'), 'click', function () { showTab('clock'); });
+
+    on($('noteNew'), 'click', createNote);
+    on($('noteSearch'), 'input', drawNotesList);
+    on($('noteSearch'), 'keyup', drawNotesList);
+    on($('noteBack'), 'click', showNotesList);
+    for (i = 0; i < ids.length; i++) {
+      on($(ids[i]), 'input', noteTyped);
+      on($(ids[i]), 'keyup', noteTyped);
+      on($(ids[i]), 'change', saveOpenNote);
+      on($(ids[i]), 'blur', saveOpenNote);
+    }
+    on($('noteUseChapter'), 'click', function () {
+      $('noteTag').value = BOOKS[state.book][1] + ' ' + state.chapter;
+      saveOpenNote();
+      setSaveStatus('Saved on iPad', false);
+    });
+    on($('noteDelete'), 'click', function () {
+      $('noteDelete').style.display = 'none';
+      $('noteDeleteConfirm').style.display = 'inline';
+    });
+    on($('noteDeleteNo'), 'click', hideDeleteConfirm);
+    on($('noteDeleteYes'), 'click', deleteOpenNote);
+    on($('noteBackupOpen'), 'click', function () {
+      $('noteBackupText').value = backupText();
+      $('noteBackupBox').style.display = 'block';
+    });
+    on($('noteBackupSelect'), 'click', selectBackup);
+    on($('noteBackupClose'), 'click', function () { $('noteBackupBox').style.display = 'none'; });
+
+    on($('calPrev'), 'click', function () { goMonth(-1); });
+    on($('calNext'), 'click', function () { goMonth(1); });
+    on($('calToday'), 'click', goToday);
+    on($('dayItemAdd'), 'click', addDayItem);
+    on($('dayItemText'), 'keydown', function (e) {
+      e = e || window.event;
+      if (e && (e.keyCode === 13 || e.which === 13)) { addDayItem(); }
+    });
+
+    on($('clockHour'), 'click', function () {
+      clockPrefs.hour24 = !clockPrefs.hour24;
+      saveClockPrefs();
+      drawClock();
+    });
+    on($('clockSeconds'), 'click', function () {
+      clockPrefs.seconds = !clockPrefs.seconds;
+      saveClockPrefs();
+      drawClock();
+    });
+    on($('clockOpenCal'), 'click', function () {
+      goToday();
+      showTab('calendar');
+    });
+    on($('timer10'), 'click', function () { setTimerMinutes(10); });
+    on($('timer20'), 'click', function () { setTimerMinutes(20); });
+    on($('timer30'), 'click', function () { setTimerMinutes(30); });
+    on($('timerStart'), 'click', toggleTimer);
+    on($('timerReset'), 'click', resetTimer);
+
+    on(window, 'pagehide', flushNoteSave);
+    on(window, 'resize', fitTabs);
+    on(window, 'orientationchange', function () { setTimeout(fitTabs, 300); });
+
+    goToday();
+    drawClock();
+    drawTimer();
+    setInterval(tickClock, 1000);
+    fitTabs();
+  }
+
+  /* ---------- scroll memory ---------- */
+
+  function saveScrollSoon() {
+    if (scrollTimer) { clearTimeout(scrollTimer); }
+    scrollTimer = setTimeout(function () {
+      if (state.tab === 'bible') { lsSet(KEY_SCROLL, scrollY()); }
+      if (state.tab === 'library' && state.libOpen) { lsSet(KEY_LIB_SCROLL, scrollY()); }
+    }, 200);
+  }
+
+  /* ---------- Automatic offline saving (iOS 9 AppCache) ---------- */
+  var APP_VERSION = '58';
+  var ac = window.applicationCache || null;
+  var offlineDetail = 'Offline cache: checking...';
+  var hadOfflineCopy = false;
+  var manualDownload = false;
+  var manualWaiting = false;
+  var manualList = [];
+  var manualIndex = 0;
+  var manualFailed = 0;
+  var updatePending = false;
+
+  function renderOffline(bottom, detail) {
+    offlineDetail = detail;
+    setText($('offlineNote'), bottom);
+    setText($('cacheLine'), detail);
+    renderDiagnostic();
+  }
+
+  function offlineSaved(updated) {
+    hadOfflineCopy = true;
+    if (navigator.onLine === false) {
+      renderOffline('Offline — using saved copy', 'Offline cache: Offline — using saved copy');
+      return;
+    }
+    renderOffline(updated ? 'Updated for offline reading' : 'Saved for offline reading',
+      'Offline cache: Saved — app, Library, and all 66 Bible books');
+  }
+
+  function cacheIsSaved() {
+    if (!ac) { return false; }
+    return hadOfflineCopy || ac.status === 1 || ac.status === 4;
+  }
+
+  function offlineFailure() {
+    if (cacheIsSaved()) {
+      renderOffline('Offline — using saved copy', 'Offline cache: Offline — using saved copy');
+    } else {
+      renderOffline(OFFLINE_HINT, 'Offline cache: ' + OFFLINE_HINT);
+      setUpdateStatus(OFFLINE_HINT);
+    }
+  }
+
+  var OFFLINE_HINT = 'Could not save offline — check Wi-Fi is on and Safari is not in Private mode.';
+  var RETRY_KEY = 'miniStudy.offlineRetry';
+  var retriedOffline = false;
+  var offlineFailed = false;
+
+  function setOfflineRetry(value) {
+    var saved = false;
+    try {
+      if (value) { window.sessionStorage.setItem(RETRY_KEY, '1'); }
+      else { window.sessionStorage.removeItem(RETRY_KEY); }
+      saved = true;
+    } catch (e) {}
+    if (!saved || window.name === RETRY_KEY) {
+      try {
+        if (value && (!window.name || window.name === RETRY_KEY)) { window.name = RETRY_KEY; }
+        else if (!value && window.name === RETRY_KEY) { window.name = ''; }
+      } catch (e2) {}
+    }
+  }
+
+  function takeOfflineRetry() {
+    var value = false;
+    try {
+      value = window.sessionStorage.getItem(RETRY_KEY) === '1';
+    } catch (e) {}
+    try {
+      if (window.name === RETRY_KEY) { value = true; }
+    } catch (e2) {}
+    setOfflineRetry(false);
+    return value;
+  }
+
+  function swapOfflineCache() {
+    if (!ac) { return; }
+    try {
+      if (ac.status === 4) { ac.swapCache(); }
+    } catch (e) {
+      setUpdateStatus('The update is saved. Close and reopen Biblia Study to use it.');
+    }
+  }
+
+  function finishManualDownload() {
+    manualDownload = false;
+    manualWaiting = false;
+    $('downloadAll').disabled = false;
+  }
+
+  function manualOffline() {
+    finishManualDownload();
+    setUpdateStatus('Offline — turn Wi-Fi on to download');
+    if (cacheIsSaved()) {
+      renderOffline('Offline — using saved copy', 'Offline cache: Offline — using saved copy');
+    }
+  }
+
+  function checkOfflineFile(url, done) {
+    var xhr = new XMLHttpRequest();
+    var finished = false;
+    function finish(ok, text) {
+      if (finished) { return; }
+      finished = true;
+      done(ok, text);
+    }
+    try {
+      xhr.open('GET', url, true);
+      xhr.timeout = 60000;
+      xhr.ontimeout = function () { finish(false, null); };
+      xhr.onerror = function () { finish(false, null); };
+      xhr.onabort = function () { finish(false, null); };
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) { return; }
+        if ((xhr.status >= 200 && xhr.status < 300) || xhr.status === 0) {
+          try {
+            var body = xhr.responseText;
+            var ok = !!body;
+            if (ok && (/\.json$/.test(url) || url.indexOf('offline-books/') === 0)) {
+              var isBook = url.indexOf('offline-books/') === 0;
+              var data = parseJSON(isBook ? decodeBook(body) : body);
+              ok = !!data;
+              if (ok && isBook && !data.chapters) { ok = false; }
+            }
+            finish(ok, url === 'app.appcache' ? body : null);
+          } catch (e) { finish(false, null); }
+        } else {
+          finish(false, null);
+        }
+      };
+      xhr.send(null);
+    } catch (e2) {
+      finish(false, null);
+    }
+  }
+
+  var manualNext = 0;
+  var manualGeneration = 0;
+
+  function verifyNextOfflineFile() {
+    var generation = manualGeneration;
+    var workers = 0;
+    function worker() {
+      var url;
+      if (!manualDownload || generation !== manualGeneration) { return; }
+      if (navigator.onLine === false) {
+        manualGeneration += 1;
+        manualOffline();
+        return;
+      }
+      if (manualIndex >= manualList.length) {
+        finishManualDownload();
+        if (manualFailed) {
+          renderOffline(cacheIsSaved() ? 'Offline — using saved copy' : 'Some files could not be checked',
+            'Offline cache: ' + manualFailed + ' of ' + manualList.length + ' files could not be checked. Try again on Wi-Fi.');
+          setUpdateStatus('Download check incomplete. Turn Wi-Fi on and try again.');
+        } else if (ac && cacheIsSaved()) {
+          offlineSaved(updatePending);
+          setUpdateStatus('All ' + manualList.length + ' files checked. Ready for offline reading. Sounds audio plays when Wi-Fi is on.');
+        } else if (!ac) {
+          renderOffline('Offline saving is not supported in this browser',
+            'Offline cache: Not supported in this browser. Use Safari on the iPad mini.');
+          setUpdateStatus('All ' + manualList.length + ' files checked, but this browser cannot save them for offline reading.');
+        } else {
+          offlineFailure();
+          setUpdateStatus(OFFLINE_HINT);
+        }
+        return;
+      }
+      if (manualNext >= manualList.length) { return; }
+      url = manualList[manualNext];
+      manualNext += 1;
+      checkOfflineFile(url, function (ok) {
+        if (!manualDownload || generation !== manualGeneration) { return; }
+        if (!ok) { manualFailed += 1; }
+        manualIndex += 1;
+        setUpdateStatus('Checking files ' + manualIndex + ' of ' + manualList.length + '...');
+        window.setTimeout(worker, 0);
+      });
+    }
+    while (workers < 3) {
+      workers += 1;
+      worker();
+    }
+  }
+
+  function beginOfflineVerification() {
+    if (!manualDownload || !manualWaiting) { return; }
+    manualWaiting = false;
+    setUpdateStatus('Checking saved files...');
+    checkOfflineFile('app.appcache', function (ok, text) {
+      var lines, i, line, section, list;
+      if (!manualDownload) { return; }
+      if (navigator.onLine === false) { manualOffline(); return; }
+      if (!ok || !text) {
+        finishManualDownload();
+        setUpdateStatus('Could not check the download. Turn Wi-Fi on and try again.');
+        return;
+      }
+      lines = text.split(/\r?\n/);
+      section = 'CACHE:';
+      list = [];
+      for (i = 0; i < lines.length; i++) {
+        line = trimText(lines[i]);
+        if (!line || line.charAt(0) === '#' || line === 'CACHE MANIFEST') { continue; }
+        if (line === 'CACHE:' || line === 'NETWORK:' || line === 'FALLBACK:') {
+          section = line;
+          continue;
+        }
+        if (section === 'CACHE:') { list.push(line); }
+      }
+      if (!list.length) {
+        finishManualDownload();
+        setUpdateStatus('Could not read the offline file list. Try again on Wi-Fi.');
+        return;
+      }
+      manualList = list;
+      manualNext = 0;
+      manualGeneration += 1;
+      manualIndex = 0;
+      manualFailed = 0;
+      verifyNextOfflineFile();
+    });
+  }
+
+  function downloadAllOffline() {
+    if (manualDownload) { return; }
+    if (navigator.onLine === false) {
+      setUpdateStatus('Offline — turn Wi-Fi on to download');
+      if (cacheIsSaved()) {
+        renderOffline('Offline — using saved copy', 'Offline cache: Offline — using saved copy');
+      }
+      return;
+    }
+    if (!ac || typeof ac.update !== 'function') {
+      manualDownload = true;
+      manualWaiting = true;
+      $('downloadAll').disabled = true;
+      setUpdateStatus('Starting offline download...');
+      beginOfflineVerification();
+      return;
+    }
+    if (ac.status === 0) {
+      setUpdateStatus('Reloading to save for offline reading...');
+      renderOffline('Reloading to save for offline reading...', 'Offline cache: Reloading to save for offline reading...');
+      $('downloadAll').disabled = true;
+      setOfflineRetry(true);
+      window.setTimeout(function () {
+        try {
+          window.location.reload();
+        } catch (e) {
+          $('downloadAll').disabled = false;
+          offlineFailure();
+        }
+      }, 300);
+      return;
+    }
+    if (ac.status !== 1 && ac.status !== 2 && ac.status !== 3 && ac.status !== 4) {
+      offlineFailure();
+      setUpdateStatus(OFFLINE_HINT);
+      return;
+    }
+    manualDownload = true;
+    manualWaiting = true;
+    $('downloadAll').disabled = true;
+    setUpdateStatus('Starting offline download...');
+    try {
+      if (ac.status === 4) {
+        swapOfflineCache();
+        if (ac.status !== 1) {
+          finishManualDownload();
+          setUpdateStatus('The update is saved. Close and reopen Biblia Study to use it.');
+          return;
+        }
+      }
+      if (ac.status === 1) { ac.update(); }
+      /* If already checking or downloading, wait for that download to finish. */
+    } catch (e) {
+      finishManualDownload();
+      offlineFailure();
+      setUpdateStatus(OFFLINE_HINT);
+      diagExtra = 'download error: ' + String(e && e.name ? e.name : e);
+      renderDiagnostic();
+    }
+  }
+
+  var diagEvent = 'none yet';
+  var diagProgress = '';
+  var diagExtra = '';
+
+  function renderDiagnostic() {
+    var text;
+    if (!ac) {
+      text = 'Offline status: Not supported in this browser';
+    } else {
+      var st = ac.status;
+      if (st === 2) {
+        text = cacheIsSaved() ? 'Offline status: Saved (75 files) — checking for updates' : 'Offline status: Not saved yet — checking';
+      } else if (st === 3) {
+        text = 'Offline status: Saving' + (diagProgress ? ' (' + diagProgress + ')' : '') + '...';
+      } else if (st === 1 || st === 4) {
+        text = 'Offline status: Saved (75 files)';
+        if (diagEvent === 'error') { text += ' — last event: error'; }
+      } else {
+        text = 'Offline status: Not saved yet — last event: ' + diagEvent;
+        if (diagEvent === 'error' && diagProgress) { text += ' at ' + diagProgress; }
+      }
+      text += ' (status ' + st + ')';
+      if (diagExtra) { text += ' — ' + diagExtra; }
+    }
+    if (window.navigator && window.navigator.standalone === true) {
+      text += ' — Home Screen';
+    }
+    setText($('offlineDiagnostic'), 'v' + APP_VERSION + ' · ' + text);
+  }
+
+  function initDiagnostic() {
+    if (ac) {
+      var events = ['checking', 'downloading', 'progress', 'cached', 'noupdate', 'updateready', 'error', 'obsolete'];
+      var i;
+      for (i = 0; i < events.length; i++) {
+        (function (name) {
+          on(ac, name, function (e) {
+            diagEvent = name;
+            if (name === 'downloading') { diagProgress = ''; diagExtra = ''; }
+            if (name === 'progress' && e && e.total > 0) {
+              diagProgress = e.loaded + ' of ' + e.total;
+            }
+            if (name === 'error' && e) {
+              if (!diagProgress) { diagProgress = '0 of 75'; }
+              var parts = [];
+              if (e.reason) { parts.push(String(e.reason)); }
+              if (typeof e.status === 'number' && e.status > 0) { parts.push('HTTP ' + e.status); }
+              if (e.url) {
+                var u = String(e.url);
+                var marker = '/mini/';
+                var at = u.indexOf(marker);
+                parts.push(at !== -1 ? u.substring(at + marker.length) : u);
+              }
+              diagExtra = parts.join(', ');
+            }
+            if (name === 'cached' || name === 'noupdate' || name === 'updateready') { diagExtra = ''; }
+            renderDiagnostic();
+          });
+        })(events[i]);
+      }
+      on(window, 'load', function () {
+        window.setTimeout(function () {
+          if (ac.status === 0 && diagEvent === 'none yet') {
+            diagEvent = 'no offline event received';
+            renderOffline(OFFLINE_HINT, 'Offline cache: ' + OFFLINE_HINT);
+            renderDiagnostic();
+          }
+        }, 8000);
+      });
+    }
+    on(window, 'pageshow', renderDiagnostic);
+    on(window, 'error', function (e) {
+      if (e && e.message) {
+        diagExtra = 'page error: ' + String(e.message);
+        renderDiagnostic();
+      }
+    });
+    renderDiagnostic();
+  }
+
+  function initOffline() {
+    retriedOffline = takeOfflineRetry();
+    initDiagnostic();
+    on($('downloadAll'), 'click', downloadAllOffline);
+    if (!ac) {
+      renderOffline('Offline saving is not supported in this browser',
+        'Offline cache: Not supported in this browser. Use Safari on the iPad mini.');
+    } else {
+      on(ac, 'checking', function () {
+        if (!cacheIsSaved()) {
+          renderOffline('Checking offline copy...', 'Offline cache: checking...');
+        }
+      });
+      on(ac, 'downloading', function () {
+        renderOffline('Saving for offline reading...', 'Offline cache: Downloading...');
+      });
+      on(ac, 'progress', function (e) {
+        if (e && e.total > 0) {
+          renderOffline('Saving for offline reading (' + e.loaded + ' of ' + e.total + ')...',
+            'Offline cache: Downloading ' + e.loaded + ' of ' + e.total + '...');
+          if (manualDownload && manualWaiting) {
+            setUpdateStatus('Downloading ' + e.loaded + ' of ' + e.total + '...');
+          }
+        }
+      });
+      on(ac, 'cached', function () {
+        retriedOffline = false;
+        offlineFailed = false;
+        setUpdateStatus('Saved for offline reading. Sounds audio plays when Wi-Fi is on.');
+        offlineSaved(false);
+        beginOfflineVerification();
+      });
+      on(ac, 'noupdate', function () {
+        if (retriedOffline) {
+          retriedOffline = false;
+          setUpdateStatus('Saved for offline reading. Sounds audio plays when Wi-Fi is on.');
+        }
+        offlineSaved(updatePending);
+        beginOfflineVerification();
+      });
+      on(ac, 'updateready', function () {
+        if (retriedOffline) {
+          retriedOffline = false;
+          setUpdateStatus('Updated for offline reading. Sounds audio plays when Wi-Fi is on.');
+        }
+        swapOfflineCache();
+        updatePending = true;
+        offlineSaved(true);
+        beginOfflineVerification();
+      });
+      on(ac, 'error', function () {
+        offlineFailed = true;
+        offlineFailure();
+        if (manualDownload && manualWaiting) {
+          finishManualDownload();
+        }
+        if (!cacheIsSaved()) {
+          setUpdateStatus(OFFLINE_HINT);
+        } else if (navigator.onLine !== false) {
+          setUpdateStatus('Could not check for a new version. The saved copy is still available.');
+        }
+      });
+      on(ac, 'obsolete', function () {
+        hadOfflineCopy = false;
+        updatePending = false;
+        offlineFailure();
+        if (manualDownload) {
+          finishManualDownload();
+          setUpdateStatus('The offline copy is no longer available. Turn Wi-Fi on and try again.');
+        }
+      });
+
+      if (ac.status === 1) {
+        offlineSaved(false);
+      } else if (ac.status === 4) {
+        swapOfflineCache();
+        updatePending = true;
+        offlineSaved(true);
+      } else if (ac.status === 3) {
+        renderOffline('Saving for offline reading...', 'Offline cache: Downloading...');
+      } else {
+        renderOffline('Checking offline copy...', 'Offline cache: checking...');
+      }
+      if (retriedOffline) {
+        setUpdateStatus(cacheIsSaved() ? 'Saved for offline reading. Sounds audio plays when Wi-Fi is on.' : 'Saving for offline reading...');
+        window.setTimeout(function () {
+          if (ac.status === 0) {
+            offlineFailed = true;
+            offlineFailure();
+          }
+        }, 3000);
+      }
+    }
+    on(window, 'offline', function () {
+      if (cacheIsSaved()) {
+        renderOffline('Offline — using saved copy', 'Offline cache: Offline — using saved copy');
+      } else if (ac) {
+        offlineFailure();
+      }
+    });
+    on(window, 'online', function () {
+      if (ac && cacheIsSaved() && ac.status === 1) { offlineSaved(updatePending); }
+    });
+  }
+
+  function start() {
+    initOffline();
+    var tab;
+    if (started) { return; }
+    started = true;
+    restoreBible();
+    applySize();
+    loadVersionLocal();
+
+    on($('tabBible'), 'click', function () { showTab('bible'); });
+    on($('tabLibrary'), 'click', function () { showTab('library'); });
+    on($('tabSounds'), 'click', function () { showTab('sounds'); });
+    on($('tabUpdate'), 'click', function () { showTab('update'); });
+    bindPlanner();
+
     on($('bookBtn'), 'click', openBookPicker);
     on($('chapterBtn'), 'click', function () { state.pickBook = state.book; openChapterPicker(); });
     on($('smaller'), 'click', function () { changeSize(-1); });
@@ -428,103 +2366,38 @@
     on($('booksClose'), 'click', closeOverlays);
     on($('chaptersClose'), 'click', closeOverlays);
     on($('chaptersBack'), 'click', openBookPicker);
+    on($('cardClose'), 'click', closeOverlays);
+    on($('cardFlip'), 'click', function () {
+      state.cardSide = state.cardSide === 'front' ? 'back' : 'front';
+      drawBigCard();
+    });
+    on($('soundSearch'), 'input', function () {
+      state.soundQuery = $('soundSearch').value || '';
+      drawSounds();
+    });
+    on($('soundSearch'), 'keyup', function () {
+      state.soundQuery = $('soundSearch').value || '';
+      drawSounds();
+    });
+    on($('soundClear'), 'click', function () {
+      $('soundSearch').value = '';
+      state.soundQuery = '';
+      state.soundGroup = 'All';
+      drawSounds();
+    });
+    on($('checkUpdates'), 'click', checkUpdates);
+    on(window, 'scroll', saveScrollSoon);
+    on(window, 'pagehide', stopCardAudio);
 
-    show(state.book, state.chapter);
+    showChapter(state.book, state.chapter, true);
+    tab = lsGet(KEY_TAB);
+    if (tab && tab !== 'bible') { showTab(tab); }
+    else { showTab('bible', true); }
   }
 
   if (document.readyState === 'complete' || document.readyState === 'interactive') {
     start();
   } else {
     on(document, 'DOMContentLoaded', start);
-  }
-})();
-
-(function () {
-  var ac = window.applicationCache;
-  var note = document.getElementById('offlineNote');
-  if (!ac || !note) { return; }
-  var stage = 'starting';
-  var loadedCount = 0;
-  var totalCount = 0;
-  function setNote(text) {
-    note.textContent = text;
-  }
-  function isStorageBlocked() {
-    try {
-      window.localStorage.setItem('_kjb_t', '1');
-      window.localStorage.removeItem('_kjb_t');
-      return false;
-    } catch (err) {
-      return true;
-    }
-  }
-  ac.addEventListener('checking', function () {
-    stage = 'checking';
-    setNote('Checking offline copy...');
-  }, false);
-  ac.addEventListener('downloading', function () {
-    stage = 'downloading';
-    loadedCount = 0;
-    totalCount = 0;
-    setNote('Saving Bible for offline reading...');
-  }, false);
-  ac.addEventListener('progress', function (e) {
-    stage = 'downloading';
-    if (e && e.lengthComputable && e.total > 0) {
-      loadedCount = e.loaded;
-      totalCount = e.total;
-      setNote('Saving for offline reading (' + e.loaded + ' of ' + e.total + ')...');
-    }
-  }, false);
-  ac.addEventListener('cached', function () {
-    setNote('Saved for offline reading');
-  }, false);
-  ac.addEventListener('noupdate', function () {
-    setNote('Saved for offline reading');
-  }, false);
-  ac.addEventListener('updateready', function () {
-    try { ac.swapCache(); } catch (err) {}
-    setNote('Updated for offline reading');
-  }, false);
-  ac.addEventListener('error', function (e) {
-    if (ac.status === ac.IDLE || ac.status === ac.UPDATEREADY) {
-      setNote('Saved for offline reading');
-      return;
-    }
-    var parts = [];
-    if (e && e.reason) {
-      parts.push(String(e.reason));
-    }
-    if (e && e.message) {
-      parts.push(String(e.message));
-    }
-    if (e && typeof e.status === 'number' && e.status > 0) {
-      parts.push('HTTP ' + e.status);
-    }
-    if (e && e.url) {
-      var u = String(e.url);
-      var idx = u.indexOf('/mini/');
-      parts.push(idx !== -1 ? u.slice(idx) : u);
-    }
-    if (isStorageBlocked()) {
-      parts.push('storage blocked (Private Browsing or cookies off)');
-    }
-    if (totalCount > 0) {
-      parts.push('at ' + loadedCount + ' of ' + totalCount);
-    } else {
-      parts.push('while ' + stage);
-    }
-    if (navigator.onLine === false) {
-      parts.push('device offline');
-    }
-    setNote('Offline save failed: ' + parts.join(' - '));
-  }, false);
-  if (ac.status === ac.IDLE) {
-    setNote('Saved for offline reading');
-  } else if (ac.status === ac.UPDATEREADY) {
-    try { ac.swapCache(); } catch (err) {}
-    setNote('Updated for offline reading');
-  } else if (ac.status === ac.CHECKING || ac.status === ac.DOWNLOADING) {
-    setNote('Checking offline copy...');
   }
 })();

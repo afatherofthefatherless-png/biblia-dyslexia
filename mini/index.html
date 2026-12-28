@@ -1,61 +1,225 @@
 <!DOCTYPE html>
-<html lang="en" manifest="reader.appcache">
+<html lang="en-GB" manifest="app.appcache">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="KJB Reader">
+<meta name="apple-mobile-web-app-title" content="Biblia Study">
 <meta name="format-detection" content="telephone=no">
-<title>King James Bible</title>
-<link rel="apple-touch-icon" href="https://bibliadyslexia.com/apple-touch-icon.png">
-<link rel="apple-touch-icon" sizes="76x76" href="https://bibliadyslexia.com/apple-touch-icon-76x76.png">
-<link rel="apple-touch-icon" sizes="152x152" href="https://bibliadyslexia.com/apple-touch-icon-152x152.png">
-<link rel="apple-touch-icon-precomposed" href="https://bibliadyslexia.com/apple-touch-icon-precomposed.png">
-<link rel="icon" href="https://bibliadyslexia.com/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css">
+<title>Biblia Study | King James Bible</title>
+<link rel="apple-touch-icon" href="apple-touch-icon-76x76.png">
+<link rel="icon" href="apple-touch-icon-76x76.png">
+<link rel="stylesheet" href="style.css?v=58">
+<style>
+/* Disclaimer email button */
+.credits-email-group{white-space:nowrap}
+a.credits-email{position:relative;display:inline-block;box-sizing:border-box;-webkit-box-sizing:border-box;margin:0 .2em;padding:.14em .7em;border:1.5px solid #fff;border-radius:6px;background:#111;color:#fff;font:inherit;line-height:1.5;text-decoration:none;vertical-align:middle;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:rgba(255,255,255,.15)}
+a.credits-email:visited,a.credits-email:active{color:#fff}
+a.credits-email::after{content:"";position:absolute;top:50%;height:46px;margin-top:-23px;left:-3px;right:-3px}
+a.credits-email:hover{background:#222;border-color:#fff;color:#fff}
+a.credits-email:focus{outline:3px solid #facc15;outline-offset:3px}
+p.disclaimer-line{line-height:1.8;margin-bottom:12px}
+</style>
 </head>
 <body>
-<div id="topbar" class="topbar">
-  <button type="button" id="swordBtn" class="bar-btn bar-sword" aria-label="Choose a book"><img src="apple-touch-icon-76x76.png" alt="Choose a book" width="40" height="40"></button>
-  <button type="button" id="bookBtn" class="bar-btn bar-book">01 Genesis</button>
-  <button type="button" id="chapterBtn" class="bar-btn bar-chapter">Chapter 1</button>
-  <button type="button" id="smaller" class="bar-btn bar-size" aria-label="Smaller text">A&#8722;</button>
-  <button type="button" id="bigger" class="bar-btn bar-size" aria-label="Larger text">A+</button>
+<div id="tabs" class="tabs">
+  <button type="button" id="tabBible" class="tab current">Bible</button>
+  <button type="button" id="tabLibrary" class="tab">Library</button>
+  <button type="button" id="tabSounds" class="tab">Sounds</button>
+  <button type="button" id="tabNotes" class="tab">Notes</button>
+  <button type="button" id="tabCalendar" class="tab">Calendar</button>
+  <button type="button" id="tabClock" class="tab">Clock</button>
+  <button type="button" id="tabUpdate" class="tab tab-update">Update</button>
+  <span id="tabTime" class="tab-time" aria-hidden="true"></span>
 </div>
 
-<div id="reading" class="reading">
-  <div class="nav nav-top">
-    <button type="button" id="prevTop" class="nav-btn">&#8249; Previous</button>
-    <button type="button" id="nextTop" class="nav-btn nav-next">Next &#8250;</button>
+<div id="panelBible" class="panel">
+  <div class="toolbar">
+    <button type="button" id="bookBtn" class="tool tool-book">01 Genesis</button>
+    <button type="button" id="chapterBtn" class="tool tool-chapter">Chapter 1</button>
+    <button type="button" id="smaller" class="tool tool-size" aria-label="Smaller text">A&#8722;</button>
+    <button type="button" id="bigger" class="tool tool-size" aria-label="Larger text">A+</button>
   </div>
-  <p id="status" class="status">Loading&#8230;</p>
-  <div id="verses"></div>
-  <div class="nav nav-bottom">
-    <button type="button" id="prevBottom" class="nav-btn">&#8249; Previous</button>
-    <button type="button" id="nextBottom" class="nav-btn nav-next">Next &#8250;</button>
+  <div id="bibleReading" class="reading">
+    <div class="nav">
+      <button type="button" id="prevTop" class="nav-btn">&#8249; Previous</button>
+      <button type="button" id="nextTop" class="nav-btn nav-next">Next &#8250;</button>
+    </div>
+    <p id="bibleStatus" class="status">Loading&#8230;</p>
+    <div id="verses"></div>
+    <div class="nav">
+      <button type="button" id="prevBottom" class="nav-btn">&#8249; Previous</button>
+      <button type="button" id="nextBottom" class="nav-btn nav-next">Next &#8250;</button>
+    </div>
+    <p class="footer-note">King James Bible</p>
   </div>
-  <p class="footer-note">King James Bible</p>
-  <p id="offlineNote" class="footer-note"></p>
 </div>
+
+<div id="panelLibrary" class="panel" style="display:none">
+  <div id="libraryList" class="reading"></div>
+  <div id="libraryBook" class="reading" style="display:none"></div>
+</div>
+
+<div id="panelSounds" class="panel" style="display:none">
+  <div class="toolbar sounds-tools">
+    <label class="search-label" for="soundSearch">Search</label>
+    <input id="soundSearch" class="search" type="search" autocomplete="off" spellcheck="false">
+    <button type="button" id="soundClear" class="tool tool-clear">Clear</button>
+  </div>
+  <div id="soundFilters" class="filters"></div>
+  <div class="reading">
+    <p id="soundStatus" class="status"></p>
+    <div id="soundGrid"></div>
+  </div>
+</div>
+
+<div id="panelUpdate" class="panel" style="display:none">
+  <div class="reading">
+    <h1 class="chapter-title">Updates</h1>
+    <p id="versionLine" class="update-line">Content version 58 · 2026-12-28</p>
+    <p id="offlineDiagnostic" class="update-line" role="status">Offline status: checking&#8230;</p>
+    <p id="cacheLine" class="update-line" role="status">Offline cache: checking&#8230;</p>
+    <p id="offlineAudioNote" class="update-line">Sounds audio plays when Wi-Fi is on. You can still read all Sounds cards offline.</p>
+    <p class="update-actions"><button type="button" id="downloadAll" class="tool tool-check">Download all for offline</button> <button type="button" id="checkUpdates" class="tool tool-check">Check for updates</button></p>
+    <p id="updateStatus" class="update-status" role="status">The app, Library, and all 66 Bible books save automatically when you open Biblia Study on Wi-Fi.</p>
+    <p class="footer-note">Keep this page open until it says saved for offline reading. Then you can turn Wi-Fi off and keep reading.</p>
+  </div>
+</div>
+
+
+<div id="panelNotes" class="panel" style="display:none">
+  <div id="notesListView" class="reading notes-page">
+    <h1 class="chapter-title">Notes</h1>
+    <div class="notes-bar">
+      <button type="button" id="noteNew" class="tool btn-primary">+ New note</button>
+      <button type="button" id="noteBackupOpen" class="tool">Backup / Copy all notes</button>
+    </div>
+    <div class="notes-bar">
+      <label class="search-label" for="noteSearch">Search</label>
+      <input id="noteSearch" class="search note-search" type="search" autocomplete="off" spellcheck="false" placeholder="Title, tag, or words">
+    </div>
+    <div id="noteBackupBox" class="card-panel" style="display:none">
+      <p class="hint">This is a plain-text copy of every note saved on this iPad. Tap Select all, then Copy, and paste it somewhere safe.</p>
+      <textarea id="noteBackupText" class="backup-text" readonly="readonly" spellcheck="false"></textarea>
+      <div class="notes-bar">
+        <button type="button" id="noteBackupSelect" class="tool">Select all</button>
+        <button type="button" id="noteBackupClose" class="tool">Close</button>
+      </div>
+    </div>
+    <p id="notesCount" class="status"></p>
+    <div id="notesList"></div>
+  </div>
+
+  <div id="noteEditor" class="reading notes-page" style="display:none">
+    <div class="editor-bar">
+      <button type="button" id="noteBack" class="tool">&#8249; All notes</button>
+      <span id="noteSaveStatus" class="save-status" role="status">Saved on iPad</span>
+    </div>
+    <label class="field-label" for="noteTitle">Title</label>
+    <input id="noteTitle" class="field" type="text" autocomplete="off" placeholder="Title">
+    <label class="field-label" for="noteTag">Bible link / tag</label>
+    <input id="noteTag" class="field" type="text" autocomplete="off" placeholder="e.g. Psalm 23:1 or John 17">
+    <p class="field-help"><button type="button" id="noteUseChapter" class="tool">Use current Bible chapter</button></p>
+    <label class="field-label" for="noteBody">Note</label>
+    <textarea id="noteBody" class="field note-body" placeholder="Write your note here"></textarea>
+    <p class="hint">Saved automatically on this iPad as you type. No Wi-Fi needed.</p>
+    <div class="delete-row">
+      <button type="button" id="noteDelete" class="tool btn-danger">Delete note</button>
+      <span id="noteDeleteConfirm" class="confirm-inline" style="display:none">Delete this note?
+        <button type="button" id="noteDeleteYes" class="tool btn-danger">Yes, delete</button>
+        <button type="button" id="noteDeleteNo" class="tool">Cancel</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<div id="panelCalendar" class="panel" style="display:none">
+  <div class="reading cal-page">
+    <h1 id="calTitle" class="chapter-title">Calendar</h1>
+    <div class="notes-bar">
+      <button type="button" id="calPrev" class="tool">&#8249; Prev</button>
+      <button type="button" id="calToday" class="tool">Today</button>
+      <button type="button" id="calNext" class="tool">Next &#8250;</button>
+    </div>
+    <table id="calTable" class="cal-table">
+      <thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead>
+      <tbody id="calBody"></tbody>
+    </table>
+    <h2 id="calDayTitle" class="day-title"></h2>
+    <div class="day-add">
+      <input id="dayItemText" class="field day-input" type="text" autocomplete="off" placeholder="Add an item for this day">
+      <button type="button" id="dayItemAdd" class="tool btn-primary">Add</button>
+    </div>
+    <div id="dayItems"></div>
+  </div>
+</div>
+
+<div id="panelClock" class="panel" style="display:none">
+  <div class="reading clock-page">
+    <p id="clockTime" class="clock-time">--:--</p>
+    <p id="clockDate" class="clock-date"></p>
+    <div class="notes-bar">
+      <button type="button" id="clockHour" class="tool">12-hour</button>
+      <button type="button" id="clockSeconds" class="tool">Hide seconds</button>
+    </div>
+
+    <div class="card-panel">
+      <h2 class="day-title" id="clockTodayTitle">Today</h2>
+      <div id="clockTodayItems"></div>
+      <p class="field-help"><button type="button" id="clockOpenCal" class="tool">Open Calendar</button></p>
+    </div>
+
+    <div class="card-panel">
+      <h2 class="day-title">Study timer</h2>
+      <p id="timerDisplay" class="timer-display">10:00</p>
+      <div class="notes-bar">
+        <button type="button" id="timer10" class="tool timer-preset current-choice" data-min="10">10 min</button>
+        <button type="button" id="timer20" class="tool timer-preset" data-min="20">20 min</button>
+        <button type="button" id="timer30" class="tool timer-preset" data-min="30">30 min</button>
+      </div>
+      <div class="notes-bar">
+        <button type="button" id="timerStart" class="tool btn-primary">Start</button>
+        <button type="button" id="timerReset" class="tool">Reset</button>
+      </div>
+      <p id="timerDone" class="timer-done" role="status" style="display:none">Time is up. Well done.</p>
+    </div>
+  </div>
+</div>
+
+<div class="site-footer">
+  <p class="disclaimer-line">We do our best to check our sources and we share our work. Spot a mistake? Email us <span class="credits-email-group"><a class="credits-email" href="mailto:afatherofthefatherless@gmail.com">here</a>,</span> and we will look together.</p>
+  <p>All glory to God the Most High, our Lord and Saviour Jesus Christ.</p>
+</div>
+
+<div id="offlineNote" class="offline-note" role="status" aria-live="polite">Checking offline copy...</div>
 
 <div id="booksOverlay" class="overlay">
   <div class="overlay-bar">
     <span class="overlay-title">Choose a book</span>
-    <button type="button" id="booksClose" class="bar-btn overlay-close">Close</button>
+    <button type="button" id="booksClose" class="tool overlay-close">Close</button>
   </div>
   <div id="bookList" class="book-list"></div>
 </div>
 
 <div id="chaptersOverlay" class="overlay">
   <div class="overlay-bar">
-    <button type="button" id="chaptersBack" class="bar-btn overlay-back">&#8249; Books</button>
+    <button type="button" id="chaptersBack" class="tool overlay-back">&#8249; Books</button>
     <span id="chaptersTitle" class="overlay-title">01 Genesis</span>
-    <button type="button" id="chaptersClose" class="bar-btn overlay-close">Close</button>
+    <button type="button" id="chaptersClose" class="tool overlay-close">Close</button>
   </div>
   <div id="chapterGrid" class="chapter-grid"></div>
 </div>
 
-<script src="app.js"></script>
+<div id="cardOverlay" class="overlay">
+  <div class="overlay-bar">
+    <button type="button" id="cardFlip" class="tool overlay-back">Flip</button>
+    <span id="cardOverlayTitle" class="overlay-title">Card</span>
+    <button type="button" id="cardClose" class="tool overlay-close">Close</button>
+  </div>
+  <div id="cardBig" class="card-big"></div>
+</div>
+
+<script src="app.js?v=58"></script>
 </body>
 </html>
