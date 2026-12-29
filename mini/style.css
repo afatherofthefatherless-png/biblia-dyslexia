@@ -126,8 +126,8 @@ button[disabled] {
   padding: 0 10px;
 }
 .filter.current {
-  border-color: #F2C14E;
-  color: #F2C14E;
+  border-color: #FFFFFF;
+  color: #FFFFFF;
 }
 
 .reading {
@@ -802,9 +802,9 @@ body { padding-bottom: 64px; }
 .deck-filters .filter.deck-g4 { border-color: #B58BE0; border-bottom: 5px solid #B58BE0; color: #FFFFFF; }
 .deck-filters .filter.deck-e1 { border-color: #B58BE0; border-bottom: 5px solid #B58BE0; color: #FFFFFF; }
 .deck-filters .filter.deck-e2 { border-color: #5BA4E5; border-bottom: 5px solid #5BA4E5; color: #FFFFFF; }
-.deck-filters .filter.current { border-color: #F2C14E; color: #F2C14E; }
+/* Selected deck filters retain their own group colours (see v68 rules below). */
 
-/* Top-right Flip controls on every card, on both sides. */
+/* Bottom-right Flip controls on every card, on both sides. */
 div.sound-card {
   -webkit-box-sizing: border-box;
   box-sizing: border-box;
@@ -1148,3 +1148,898 @@ div.sound-card.study-card {
 .reading-book .reading-book-blurb { margin-top: 14px; }
 .study-back-body .study-title { line-height: 1.6; }
 .study-back-body .study-example { line-height: 1.75; }
+
+/* v68: an introduction at the head of each Grammar group. v72: no side bar (Robin, 29 Dec). */
+.grammar-group-intro {
+  margin: 24px 0 16px 0;
+  padding: 2px 0;
+  border-left: 0;
+  color: #FFFFFF;
+  font-family: 'OpenDyslexic', sans-serif;
+}
+.grammar-group-intro:first-child { margin-top: 8px; }
+.grammar-group-heading {
+  margin: 0 0 8px 0;
+  font-family: 'OpenDyslexic', sans-serif;
+  font-size: 26px;
+  line-height: 1.3;
+  font-weight: bold;
+  color: #FFFFFF;
+}
+.grammar-group-text {
+  margin: 0;
+  color: #FFFFFF;
+  font-family: 'OpenDyslexic', sans-serif;
+  font-size: 20px;
+  line-height: 1.5;
+  word-wrap: break-word;
+}
+
+/* v68: Flip sits at the bottom-right of both faces, with space reserved below the text. */
+div.sound-card {
+  position: relative;
+  padding-bottom: 70px;
+}
+div.sound-card.study-card { padding-bottom: 68px; }
+.big-card, .big-card.study-big {
+  position: relative;
+  padding-bottom: 74px;
+}
+div.sound-card > button.card-top-flip,
+.big-card > button.card-top-flip {
+  position: absolute;
+  right: 4px;
+  bottom: 10px;
+  margin: 0;
+}
+.big-card > button.card-top-flip {
+  right: 6px;
+  bottom: 16px;
+}
+
+
+/* v68: explanation on the front; extra detail after the verse on the back. */
+.study-front-body .study-front-explanation {
+  margin: 14px 0 0 0;
+  font-size: 20px;
+  line-height: 1.5;
+  color: #FFFFFF;
+  word-wrap: break-word;
+}
+.study-front-body .study-front-flip {
+  margin: 14px 0 0 0;
+  font-size: 20px;
+  line-height: 1.5;
+  color: #FFFFFF;
+}
+.study-back-body .study-back-detail {
+  margin: 20px 0 0 0;
+}
+
+.big-card.study-big .study-front-body .study-front-explanation,
+.big-card.study-big .study-front-body .study-front-flip {
+  font-size: 28px;
+  line-height: 1.55;
+}
+
+/* v68: selected filters use the same colour as the cards they show. */
+#grammarFilters button.filter.current,
+#etymologyFilters button.filter.current,
+#soundFilters button.filter.current,
+#grammarFilters button.filter.current:hover,
+#etymologyFilters button.filter.current:hover,
+#soundFilters button.filter.current:hover,
+#grammarFilters button.filter.current:active,
+#etymologyFilters button.filter.current:active,
+#soundFilters button.filter.current:active,
+#grammarFilters button.filter.current:focus,
+#etymologyFilters button.filter.current:focus,
+#soundFilters button.filter.current:focus {
+  color: #FFFFFF;
+  text-decoration: underline;
+  -webkit-tap-highlight-color: transparent;
+}
+#grammarFilters button.filter.deck-g1.current,
+#grammarFilters button.filter.deck-g1.current:hover,
+#grammarFilters button.filter.deck-g1.current:active,
+#grammarFilters button.filter.deck-g1.current:focus,
+#etymologyFilters button.filter.deck-g1.current,
+#etymologyFilters button.filter.deck-g1.current:hover,
+#etymologyFilters button.filter.deck-g1.current:active,
+#etymologyFilters button.filter.deck-g1.current:focus,
+#soundFilters button.filter.deck-g1.current,
+#soundFilters button.filter.deck-g1.current:hover,
+#soundFilters button.filter.deck-g1.current:active,
+#soundFilters button.filter.deck-g1.current:focus {
+  border-color: #FACC15;
+  background-color: rgba(250, 204, 21, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #FACC15;
+  box-shadow: inset 0 0 0 2px #FACC15;
+  outline: none;
+ }
+#grammarFilters button.filter.deck-g2.current,
+#grammarFilters button.filter.deck-g2.current:hover,
+#grammarFilters button.filter.deck-g2.current:active,
+#grammarFilters button.filter.deck-g2.current:focus,
+#etymologyFilters button.filter.deck-g2.current,
+#etymologyFilters button.filter.deck-g2.current:hover,
+#etymologyFilters button.filter.deck-g2.current:active,
+#etymologyFilters button.filter.deck-g2.current:focus,
+#soundFilters button.filter.deck-g2.current,
+#soundFilters button.filter.deck-g2.current:hover,
+#soundFilters button.filter.deck-g2.current:active,
+#soundFilters button.filter.deck-g2.current:focus {
+  border-color: #6CC47E;
+  background-color: rgba(108, 196, 126, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #6CC47E;
+  box-shadow: inset 0 0 0 2px #6CC47E;
+  outline: none;
+ }
+#grammarFilters button.filter.deck-g3.current,
+#grammarFilters button.filter.deck-g3.current:hover,
+#grammarFilters button.filter.deck-g3.current:active,
+#grammarFilters button.filter.deck-g3.current:focus,
+#etymologyFilters button.filter.deck-g3.current,
+#etymologyFilters button.filter.deck-g3.current:hover,
+#etymologyFilters button.filter.deck-g3.current:active,
+#etymologyFilters button.filter.deck-g3.current:focus,
+#soundFilters button.filter.deck-g3.current,
+#soundFilters button.filter.deck-g3.current:hover,
+#soundFilters button.filter.deck-g3.current:active,
+#soundFilters button.filter.deck-g3.current:focus {
+  border-color: #5BA4E5;
+  background-color: rgba(91, 164, 229, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #5BA4E5;
+  box-shadow: inset 0 0 0 2px #5BA4E5;
+  outline: none;
+ }
+#grammarFilters button.filter.deck-g4.current,
+#grammarFilters button.filter.deck-g4.current:hover,
+#grammarFilters button.filter.deck-g4.current:active,
+#grammarFilters button.filter.deck-g4.current:focus,
+#etymologyFilters button.filter.deck-g4.current,
+#etymologyFilters button.filter.deck-g4.current:hover,
+#etymologyFilters button.filter.deck-g4.current:active,
+#etymologyFilters button.filter.deck-g4.current:focus,
+#soundFilters button.filter.deck-g4.current,
+#soundFilters button.filter.deck-g4.current:hover,
+#soundFilters button.filter.deck-g4.current:active,
+#soundFilters button.filter.deck-g4.current:focus {
+  border-color: #B58BE0;
+  background-color: rgba(181, 139, 224, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #B58BE0;
+  box-shadow: inset 0 0 0 2px #B58BE0;
+  outline: none;
+ }
+#grammarFilters button.filter.deck-e1.current,
+#grammarFilters button.filter.deck-e1.current:hover,
+#grammarFilters button.filter.deck-e1.current:active,
+#grammarFilters button.filter.deck-e1.current:focus,
+#etymologyFilters button.filter.deck-e1.current,
+#etymologyFilters button.filter.deck-e1.current:hover,
+#etymologyFilters button.filter.deck-e1.current:active,
+#etymologyFilters button.filter.deck-e1.current:focus,
+#soundFilters button.filter.deck-e1.current,
+#soundFilters button.filter.deck-e1.current:hover,
+#soundFilters button.filter.deck-e1.current:active,
+#soundFilters button.filter.deck-e1.current:focus {
+  border-color: #B58BE0;
+  background-color: rgba(181, 139, 224, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #B58BE0;
+  box-shadow: inset 0 0 0 2px #B58BE0;
+  outline: none;
+ }
+#grammarFilters button.filter.deck-e2.current,
+#grammarFilters button.filter.deck-e2.current:hover,
+#grammarFilters button.filter.deck-e2.current:active,
+#grammarFilters button.filter.deck-e2.current:focus,
+#etymologyFilters button.filter.deck-e2.current,
+#etymologyFilters button.filter.deck-e2.current:hover,
+#etymologyFilters button.filter.deck-e2.current:active,
+#etymologyFilters button.filter.deck-e2.current:focus,
+#soundFilters button.filter.deck-e2.current,
+#soundFilters button.filter.deck-e2.current:hover,
+#soundFilters button.filter.deck-e2.current:active,
+#soundFilters button.filter.deck-e2.current:focus {
+  border-color: #5BA4E5;
+  background-color: rgba(91, 164, 229, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #5BA4E5;
+  box-shadow: inset 0 0 0 2px #5BA4E5;
+  outline: none;
+ }
+#grammarFilters button.filter.deck-grammar.current,
+#grammarFilters button.filter.deck-grammar.current:hover,
+#grammarFilters button.filter.deck-grammar.current:active,
+#grammarFilters button.filter.deck-grammar.current:focus,
+#etymologyFilters button.filter.deck-grammar.current,
+#etymologyFilters button.filter.deck-grammar.current:hover,
+#etymologyFilters button.filter.deck-grammar.current:active,
+#etymologyFilters button.filter.deck-grammar.current:focus,
+#soundFilters button.filter.deck-grammar.current,
+#soundFilters button.filter.deck-grammar.current:hover,
+#soundFilters button.filter.deck-grammar.current:active,
+#soundFilters button.filter.deck-grammar.current:focus {
+  border-color: #6CC47E;
+  background-color: rgba(108, 196, 126, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #6CC47E;
+  box-shadow: inset 0 0 0 2px #6CC47E;
+  outline: none;
+ }
+#grammarFilters button.filter.deck-etymology.current,
+#grammarFilters button.filter.deck-etymology.current:hover,
+#grammarFilters button.filter.deck-etymology.current:active,
+#grammarFilters button.filter.deck-etymology.current:focus,
+#etymologyFilters button.filter.deck-etymology.current,
+#etymologyFilters button.filter.deck-etymology.current:hover,
+#etymologyFilters button.filter.deck-etymology.current:active,
+#etymologyFilters button.filter.deck-etymology.current:focus,
+#soundFilters button.filter.deck-etymology.current,
+#soundFilters button.filter.deck-etymology.current:hover,
+#soundFilters button.filter.deck-etymology.current:active,
+#soundFilters button.filter.deck-etymology.current:focus {
+  border-color: #B58BE0;
+  background-color: rgba(181, 139, 224, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #B58BE0;
+  box-shadow: inset 0 0 0 2px #B58BE0;
+  outline: none;
+ }
+#grammarFilters button.filter.sound-short.current,
+#grammarFilters button.filter.sound-short.current:hover,
+#grammarFilters button.filter.sound-short.current:active,
+#grammarFilters button.filter.sound-short.current:focus,
+#etymologyFilters button.filter.sound-short.current,
+#etymologyFilters button.filter.sound-short.current:hover,
+#etymologyFilters button.filter.sound-short.current:active,
+#etymologyFilters button.filter.sound-short.current:focus,
+#soundFilters button.filter.sound-short.current,
+#soundFilters button.filter.sound-short.current:hover,
+#soundFilters button.filter.sound-short.current:active,
+#soundFilters button.filter.sound-short.current:focus {
+  border-color: #FACC15;
+  background-color: rgba(250, 204, 21, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #FACC15;
+  box-shadow: inset 0 0 0 2px #FACC15;
+  outline: none;
+ }
+#grammarFilters button.filter.sound-long.current,
+#grammarFilters button.filter.sound-long.current:hover,
+#grammarFilters button.filter.sound-long.current:active,
+#grammarFilters button.filter.sound-long.current:focus,
+#etymologyFilters button.filter.sound-long.current,
+#etymologyFilters button.filter.sound-long.current:hover,
+#etymologyFilters button.filter.sound-long.current:active,
+#etymologyFilters button.filter.sound-long.current:focus,
+#soundFilters button.filter.sound-long.current,
+#soundFilters button.filter.sound-long.current:hover,
+#soundFilters button.filter.sound-long.current:active,
+#soundFilters button.filter.sound-long.current:focus {
+  border-color: #E06452;
+  background-color: rgba(224, 100, 82, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #E06452;
+  box-shadow: inset 0 0 0 2px #E06452;
+  outline: none;
+ }
+#grammarFilters button.filter.sound-diph.current,
+#grammarFilters button.filter.sound-diph.current:hover,
+#grammarFilters button.filter.sound-diph.current:active,
+#grammarFilters button.filter.sound-diph.current:focus,
+#etymologyFilters button.filter.sound-diph.current,
+#etymologyFilters button.filter.sound-diph.current:hover,
+#etymologyFilters button.filter.sound-diph.current:active,
+#etymologyFilters button.filter.sound-diph.current:focus,
+#soundFilters button.filter.sound-diph.current,
+#soundFilters button.filter.sound-diph.current:hover,
+#soundFilters button.filter.sound-diph.current:active,
+#soundFilters button.filter.sound-diph.current:focus {
+  border-color: #B58BE0;
+  background-color: rgba(181, 139, 224, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #B58BE0;
+  box-shadow: inset 0 0 0 2px #B58BE0;
+  outline: none;
+ }
+#grammarFilters button.filter.sound-pairs.current,
+#grammarFilters button.filter.sound-pairs.current:hover,
+#grammarFilters button.filter.sound-pairs.current:active,
+#grammarFilters button.filter.sound-pairs.current:focus,
+#etymologyFilters button.filter.sound-pairs.current,
+#etymologyFilters button.filter.sound-pairs.current:hover,
+#etymologyFilters button.filter.sound-pairs.current:active,
+#etymologyFilters button.filter.sound-pairs.current:focus,
+#soundFilters button.filter.sound-pairs.current,
+#soundFilters button.filter.sound-pairs.current:hover,
+#soundFilters button.filter.sound-pairs.current:active,
+#soundFilters button.filter.sound-pairs.current:focus {
+  border-color: #6CC47E;
+  background-color: rgba(108, 196, 126, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #6CC47E;
+  box-shadow: inset 0 0 0 2px #6CC47E;
+  outline: none;
+ }
+#grammarFilters button.filter.sound-single.current,
+#grammarFilters button.filter.sound-single.current:hover,
+#grammarFilters button.filter.sound-single.current:active,
+#grammarFilters button.filter.sound-single.current:focus,
+#etymologyFilters button.filter.sound-single.current,
+#etymologyFilters button.filter.sound-single.current:hover,
+#etymologyFilters button.filter.sound-single.current:active,
+#etymologyFilters button.filter.sound-single.current:focus,
+#soundFilters button.filter.sound-single.current,
+#soundFilters button.filter.sound-single.current:hover,
+#soundFilters button.filter.sound-single.current:active,
+#soundFilters button.filter.sound-single.current:focus {
+  border-color: #5BA4E5;
+  background-color: rgba(91, 164, 229, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #5BA4E5;
+  box-shadow: inset 0 0 0 2px #5BA4E5;
+  outline: none;
+ }
+#grammarFilters button.filter:first-child.current,
+#grammarFilters button.filter:first-child.current:hover,
+#grammarFilters button.filter:first-child.current:active,
+#grammarFilters button.filter:first-child.current:focus,
+#etymologyFilters button.filter:first-child.current,
+#etymologyFilters button.filter:first-child.current:hover,
+#etymologyFilters button.filter:first-child.current:active,
+#etymologyFilters button.filter:first-child.current:focus,
+#soundFilters button.filter:first-child.current,
+#soundFilters button.filter:first-child.current:hover,
+#soundFilters button.filter:first-child.current:active,
+#soundFilters button.filter:first-child.current:focus {
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.14);
+  -webkit-box-shadow: inset 0 0 0 2px #FFFFFF;
+  box-shadow: inset 0 0 0 2px #FFFFFF;
+  outline: none;
+}
+
+/* v70: fixed-size cards. Only the text between the header and Flip scrolls. */
+div.sound-card.fixed-card,
+div.big-card.fixed-card {
+  position: relative;
+  display: block;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  width: 720px;
+  height: 800px;
+  min-height: 0;
+  max-height: none;
+  margin: 0 auto 24px auto;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+}
+div.big-card.fixed-card { margin: 0 auto; }
+#cardBig {
+  -webkit-box-sizing: content-box;
+  box-sizing: content-box;
+  max-width: none;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.fixed-card > .card-header {
+  margin: 0 0 8px 0;
+}
+.fixed-card > .card-scroll {
+  position: absolute;
+  top: 52px;
+  left: 14px;
+  right: 14px;
+  bottom: 66px;
+  margin: 0;
+  padding: 0 4px 4px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  word-wrap: break-word;
+}
+.fixed-card > .card-scroll > :first-child { margin-top: 0; }
+.fixed-card > .card-scroll > :last-child { margin-bottom: 0; }
+.fixed-card .study-back-body { min-height: 0; }
+.fixed-card > .card-scroll:focus {
+  outline: none;
+}
+.card-more {
+  position: absolute;
+  display: none;
+  height: 48px;
+  pointer-events: none;
+  text-align: center;
+  background: -webkit-linear-gradient(top, rgba(17, 17, 17, 0), rgba(17, 17, 17, 0.94) 55%, #111111);
+  background: linear-gradient(to bottom, rgba(17, 17, 17, 0), rgba(17, 17, 17, 0.94) 55%, #111111);
+  z-index: 2;
+}
+.fixed-card > .card-more.card-more-dark {
+  background: -webkit-linear-gradient(top, rgba(11, 13, 16, 0), rgba(11, 13, 16, 0.94) 55%, #0B0D10);
+  background: linear-gradient(to bottom, rgba(11, 13, 16, 0), rgba(11, 13, 16, 0.94) 55%, #0B0D10);
+}
+.card-more-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  font-family: 'OpenDyslexic', sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: normal;
+  color: #CCCCCC;
+}
+
+/* Keep group introductions aligned with the centred cards. */
+#grammarGrid > .grammar-group-intro,
+#etymologyGrid > .grammar-group-intro {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  width: 720px;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (orientation: landscape) {
+  #grammarGrid > .grammar-group-intro,
+  #etymologyGrid > .grammar-group-intro {
+    width: 900px;
+  }
+}
+
+/* v70: Grammar marks reuse the Pronunciation highlight, with the requested yellow underline. */
+.fixed-card .hl.grammar-mark {
+  text-decoration-color: #FACC15;
+  border-bottom: 3px solid #FACC15;
+}
+.fixed-card .grammar-mark-key {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: normal;
+  color: #FFFFFF;
+  margin: 0 0 8px 0;
+}
+.fixed-card .study-front-body .grammar-mark-key {
+  margin: 10px 0 0 0;
+}
+
+/* v71: slightly smaller card text and tighter spacing within fixed-size cards. */
+div.sound-card.fixed-card,
+div.big-card.fixed-card {
+  padding: 6px 10px 0 10px;
+}
+div.fixed-card > .card-header {
+  margin: 0 0 3px 0;
+}
+div.fixed-card > .card-header .sound-top {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+div.fixed-card > .card-scroll {
+  padding: 0 2px 2px 0;
+  font-family: 'OpenDyslexic', sans-serif;
+  font-size: 18px;
+  line-height: 1.45;
+}
+div.fixed-card > button.card-top-flip,
+div.fixed-card.big-card > button.card-top-flip {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  line-height: 44px;
+  margin: 0;
+  bottom: 0;
+}
+div.fixed-card .card-scroll p {
+  margin: 4px 0 0 0;
+}
+div.fixed-card .card-scroll p:first-child {
+  margin-top: 0;
+}
+div.fixed-card .card-scroll .study-front-body,
+div.fixed-card .card-scroll .study-back-body {
+  margin: 0;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1.45;
+}
+div.fixed-card .card-scroll .study-back-body {
+  padding: 4px 8px 6px 8px;
+}
+div.fixed-card .card-scroll p.study-title {
+  margin: 0 0 2px 0;
+  font-size: 24px;
+  line-height: 1.3;
+}
+div.fixed-card .card-scroll p.study-prompt {
+  font-size: 21px;
+  line-height: 1.4;
+}
+div.fixed-card .card-scroll .study-front-body p.study-text,
+div.fixed-card .card-scroll .study-back-body p.study-text {
+  margin: 6px 0 0 0;
+  font-size: 18px;
+  line-height: 1.45;
+}
+div.fixed-card .card-scroll p.study-label {
+  margin: 8px 0 0 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+div.fixed-card .card-scroll p.grammar-mark-key,
+div.fixed-card .card-scroll .study-front-body p.grammar-mark-key {
+  margin: 2px 0 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+div.fixed-card .card-scroll p.study-example {
+  margin: 2px 0 0 0.4em;
+  font-size: 18px;
+  line-height: 1.45;
+}
+div.fixed-card .card-scroll p.study-ref {
+  margin: 1px 0 0 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+div.fixed-card .card-scroll p.study-quote {
+  margin: 3px 0 0 0;
+  padding: 6px 10px;
+  border-left: 4px solid #5BA4E5;
+  background: #111111;
+  font-size: 18px;
+  line-height: 1.45;
+}
+div.fixed-card .card-scroll p.study-note {
+  margin: 6px 0 0 0;
+  font-size: 18px;
+  line-height: 1.45;
+}
+div.fixed-card .card-scroll p.sound-cue {
+  margin: 0 0 3px 0;
+  font-size: 24px;
+  line-height: 1.3;
+}
+div.fixed-card .card-scroll p.sound-line {
+  margin: 3px 0;
+  font-size: 18px;
+  line-height: 1.45;
+}
+div.fixed-card .card-scroll p.sound-top {
+  margin: 6px 0 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+div.fixed-card .card-scroll p.sound-note {
+  margin: 6px 0 0 0;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+div.fixed-card .card-scroll > :first-child,
+div.fixed-card .card-scroll > .study-front-body > :first-child,
+div.fixed-card .card-scroll > .study-back-body > :first-child {
+  margin-top: 0;
+}
+div.fixed-card .card-scroll > :last-child,
+div.fixed-card .card-scroll > .study-front-body > :last-child,
+div.fixed-card .card-scroll > .study-back-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* Keep underlines clear of the following line; match the Examples heading on both faces. */
+div.fixed-card .card-scroll .study-front-body p.study-text,
+div.fixed-card .card-scroll .study-back-body p.study-text,
+div.fixed-card .card-scroll p.study-example,
+div.fixed-card .card-scroll p.study-quote,
+div.fixed-card .card-scroll p.study-note,
+div.fixed-card .card-scroll p.sound-line {
+  line-height: 1.5;
+}
+div.fixed-card .card-scroll .study-front-body p.study-label {
+  color: #FACC15;
+  font-weight: bold;
+}
+
+/* v73: Root Patterns uses the same deck layout as King James Bible Old Friends. */
+.deck-empty.deck-e2 { border-top-color: #5BA4E5; }
+.lib-tile.lib-root-patterns { border-top-color: #5BA4E5; border-color: #5BA4E5; }
+#rootPatternsGrid {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+}
+#rootPatternsFilters button.filter.current,
+#rootPatternsFilters button.filter.current:hover,
+#rootPatternsFilters button.filter.current:active,
+#rootPatternsFilters button.filter.current:focus {
+  color: #FFFFFF;
+  text-decoration: underline;
+  -webkit-tap-highlight-color: transparent;
+}
+#rootPatternsFilters button.filter.deck-g1.current,
+#rootPatternsFilters button.filter.deck-g1.current:hover,
+#rootPatternsFilters button.filter.deck-g1.current:active,
+#rootPatternsFilters button.filter.deck-g1.current:focus {
+  border-color: #FACC15;
+  background-color: rgba(250, 204, 21, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #FACC15;
+  box-shadow: inset 0 0 0 2px #FACC15;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.deck-g2.current,
+#rootPatternsFilters button.filter.deck-g2.current:hover,
+#rootPatternsFilters button.filter.deck-g2.current:active,
+#rootPatternsFilters button.filter.deck-g2.current:focus {
+  border-color: #6CC47E;
+  background-color: rgba(108, 196, 126, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #6CC47E;
+  box-shadow: inset 0 0 0 2px #6CC47E;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.deck-g3.current,
+#rootPatternsFilters button.filter.deck-g3.current:hover,
+#rootPatternsFilters button.filter.deck-g3.current:active,
+#rootPatternsFilters button.filter.deck-g3.current:focus {
+  border-color: #5BA4E5;
+  background-color: rgba(91, 164, 229, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #5BA4E5;
+  box-shadow: inset 0 0 0 2px #5BA4E5;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.deck-g4.current,
+#rootPatternsFilters button.filter.deck-g4.current:hover,
+#rootPatternsFilters button.filter.deck-g4.current:active,
+#rootPatternsFilters button.filter.deck-g4.current:focus {
+  border-color: #B58BE0;
+  background-color: rgba(181, 139, 224, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #B58BE0;
+  box-shadow: inset 0 0 0 2px #B58BE0;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.deck-e1.current,
+#rootPatternsFilters button.filter.deck-e1.current:hover,
+#rootPatternsFilters button.filter.deck-e1.current:active,
+#rootPatternsFilters button.filter.deck-e1.current:focus {
+  border-color: #B58BE0;
+  background-color: rgba(181, 139, 224, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #B58BE0;
+  box-shadow: inset 0 0 0 2px #B58BE0;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.deck-e2.current,
+#rootPatternsFilters button.filter.deck-e2.current:hover,
+#rootPatternsFilters button.filter.deck-e2.current:active,
+#rootPatternsFilters button.filter.deck-e2.current:focus {
+  border-color: #5BA4E5;
+  background-color: rgba(91, 164, 229, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #5BA4E5;
+  box-shadow: inset 0 0 0 2px #5BA4E5;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.deck-grammar.current,
+#rootPatternsFilters button.filter.deck-grammar.current:hover,
+#rootPatternsFilters button.filter.deck-grammar.current:active,
+#rootPatternsFilters button.filter.deck-grammar.current:focus {
+  border-color: #6CC47E;
+  background-color: rgba(108, 196, 126, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #6CC47E;
+  box-shadow: inset 0 0 0 2px #6CC47E;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.deck-etymology.current,
+#rootPatternsFilters button.filter.deck-etymology.current:hover,
+#rootPatternsFilters button.filter.deck-etymology.current:active,
+#rootPatternsFilters button.filter.deck-etymology.current:focus {
+  border-color: #B58BE0;
+  background-color: rgba(181, 139, 224, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #B58BE0;
+  box-shadow: inset 0 0 0 2px #B58BE0;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.sound-short.current,
+#rootPatternsFilters button.filter.sound-short.current:hover,
+#rootPatternsFilters button.filter.sound-short.current:active,
+#rootPatternsFilters button.filter.sound-short.current:focus {
+  border-color: #FACC15;
+  background-color: rgba(250, 204, 21, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #FACC15;
+  box-shadow: inset 0 0 0 2px #FACC15;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.sound-long.current,
+#rootPatternsFilters button.filter.sound-long.current:hover,
+#rootPatternsFilters button.filter.sound-long.current:active,
+#rootPatternsFilters button.filter.sound-long.current:focus {
+  border-color: #E06452;
+  background-color: rgba(224, 100, 82, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #E06452;
+  box-shadow: inset 0 0 0 2px #E06452;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.sound-diph.current,
+#rootPatternsFilters button.filter.sound-diph.current:hover,
+#rootPatternsFilters button.filter.sound-diph.current:active,
+#rootPatternsFilters button.filter.sound-diph.current:focus {
+  border-color: #B58BE0;
+  background-color: rgba(181, 139, 224, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #B58BE0;
+  box-shadow: inset 0 0 0 2px #B58BE0;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.sound-pairs.current,
+#rootPatternsFilters button.filter.sound-pairs.current:hover,
+#rootPatternsFilters button.filter.sound-pairs.current:active,
+#rootPatternsFilters button.filter.sound-pairs.current:focus {
+  border-color: #6CC47E;
+  background-color: rgba(108, 196, 126, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #6CC47E;
+  box-shadow: inset 0 0 0 2px #6CC47E;
+  outline: none;
+ }
+#rootPatternsFilters button.filter.sound-single.current,
+#rootPatternsFilters button.filter.sound-single.current:hover,
+#rootPatternsFilters button.filter.sound-single.current:active,
+#rootPatternsFilters button.filter.sound-single.current:focus {
+  border-color: #5BA4E5;
+  background-color: rgba(91, 164, 229, 0.28);
+  -webkit-box-shadow: inset 0 0 0 2px #5BA4E5;
+  box-shadow: inset 0 0 0 2px #5BA4E5;
+  outline: none;
+ }
+#rootPatternsFilters button.filter:first-child.current,
+#rootPatternsFilters button.filter:first-child.current:hover,
+#rootPatternsFilters button.filter:first-child.current:active,
+#rootPatternsFilters button.filter:first-child.current:focus {
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.14);
+  -webkit-box-shadow: inset 0 0 0 2px #FFFFFF;
+  box-shadow: inset 0 0 0 2px #FFFFFF;
+  outline: none;
+}
+#rootPatternsGrid > .grammar-group-intro {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  width: 720px;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (orientation: landscape) {
+#rootPatternsGrid > .grammar-group-intro {
+    width: 900px;
+  }
+}
+
+/* v75: streak counter on Calendar, matching approved mockup A2. */
+.cal-head { position: relative; height: 112px; margin: 0 0 10px 0; }
+.cal-head h1 { position: absolute; left: 4px; top: 20px; margin: 0; text-align: left; line-height: 1.25; }
+.cal-head .notes-bar { position: absolute; left: 1px; right: 4px; top: 66px; bottom: auto; margin: 0; text-align: left; }
+.cal-streak {
+  position: absolute; right: 4px; top: 0;
+  -webkit-box-sizing: border-box; box-sizing: border-box;
+  width: 204px; height: 78px;
+  padding: 11px 14px;
+  background: #101510;
+  border: 1px solid rgba(108, 196, 126, 0.62);
+  border-radius: 10px;
+  color: #FFFFFF;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+.cal-streak-icon { display: block; width: 32px; margin: 0 12px 0 0; -webkit-flex: none; flex: none; }
+.cal-streak svg { display: block; width: 32px; height: 40px; margin: 0; }
+.cal-streak-label { display: block; text-align: left; }
+.cal-streak-count { display: block; font-size: 26px; line-height: 29px; font-weight: bold; }
+.cal-streak-words { display: block; margin-top: 4px; font-size: 16px; line-height: 21px; font-weight: normal; color: #F2F2F2; white-space: nowrap; }
+.cal-day { -webkit-box-sizing: border-box; box-sizing: border-box; }
+.cal-day.cal-marked,
+.cal-day.cal-marked.cal-today,
+.cal-day.cal-marked.cal-selected,
+.cal-day.cal-marked.cal-today.cal-selected {
+  background: #36623F;
+  border: 2px solid #6CC47E;
+  color: #FFFFFF;
+}
+.cal-day.cal-marked .cal-num { color: #FFFFFF; font-weight: bold; }
+.cal-day.cal-today,
+.cal-day.cal-today.cal-selected,
+.cal-day.cal-marked.cal-today,
+.cal-day.cal-marked.cal-today.cal-selected {
+  color: #FFFFFF;
+  border: 4px solid #FACC15;
+}
+.cal-day.cal-today .cal-num { padding-top: 8px; }
+.cal-day.cal-today .cal-dot { background: #FFFFFF; }
+.cal-legend { text-align: center; font-size: 16px; line-height: 24px; margin: 0 0 12px 0; color: #FFFFFF; }
+.cal-legend .cal-key { display: inline-block; margin: 0 12px; }
+.cal-swatch { display: inline-block; width: 20px; height: 20px; -webkit-box-sizing: border-box; box-sizing: border-box; border-radius: 5px; vertical-align: -4px; margin-right: 8px; background: #36623F; border: 2px solid #6CC47E; }
+.cal-swatch.cal-today-swatch { background: #111111; border: 3px solid #FACC15; }
+.cal-page .cal-table { margin-bottom: 10px; }
+.cal-page .day-title { margin: 8px 0 10px 0; line-height: 1.3; }
+body #panelCalendar .cal-page .cal-day .cal-num,
+body #panelCalendar .cal-page .cal-day.cal-today .cal-num {
+  position: absolute; top: 50%; left: 0; right: 0;
+  margin-top: -12px; padding: 0; line-height: 24px;
+}
+@media (orientation: landscape) {
+  body #panelCalendar .cal-page { padding-top: 10px; }
+  .cal-head { height: 114px; margin-bottom: 10px; }
+  .cal-head h1 { top: 5px; }
+  .cal-head .notes-bar { top: 68px; }
+  .cal-page .cal-table { border-spacing: 4px 3px; margin: 2px 0 6px 0; }
+  .cal-page .cal-table th { padding: 2px 0; line-height: 24px; }
+  .cal-page .cal-day { height: 55px; }
+  .cal-page .cal-legend { margin-bottom: 6px; }
+  .cal-page .day-title { margin: 6px 0 8px; }
+  .cal-page .day-add { margin-bottom: 8px; }
+  .cal-page .day-input { padding: 5px 12px; height: 46px; line-height: 30px; }
+}
+@media (orientation: portrait) {
+  .cal-page { padding-top: 20px; }
+  .cal-head { height: 116px; margin-bottom: 18px; }
+  .cal-head .notes-bar { top: 70px; }
+  .cal-page .cal-day { height: 76px; }
+}
+
+/* v75: the Add button is a plus joined to the item box. */
+.cal-page .day-add {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-align: stretch;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  width: 86%;
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.cal-page .day-add .day-input {
+  display: block;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: 46px;
+  margin: 0;
+  border: 2px solid #3A3A3A;
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+  font-family: 'OpenDyslexic', sans-serif;
+}
+.cal-page .day-add #dayItemAdd.day-add-plus {
+  display: block;
+  -webkit-flex: none;
+  flex: none;
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  min-height: 46px;
+  margin: 0;
+  padding: 0;
+  line-height: 42px;
+  font-size: 28px;
+  font-family: 'OpenDyslexic', sans-serif;
+  border: 2px solid #3A3A3A;
+  border-radius: 0 10px 10px 0;
+  color: #FACC15;
+  background: #111111;
+}
+.day-add-status {
+  margin: 6px 0 8px 0;
+  text-align: center;
+  color: #FACC15;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.day-add-status:empty { display: none; }
