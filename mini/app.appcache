@@ -1,11 +1,12 @@
 CACHE MANIFEST
-# version 82
-# revision: rewritten Library group introductions
+# version 82.1
+# revision: storage test in Help
 
 CACHE:
 index.html
-style.css?v=82
-app.js?v=82
+style.css?v=82.1
+storage-test/storage-test.js?v=82.1
+app.js?v=82.1
 apple-touch-icon-76x76.png
 fonts/OpenDyslexic-Regular.woff
 fonts/OpenDyslexic-Bold.woff
