@@ -268,7 +268,8 @@
       notes: 'panelNotes',
       calendar: 'panelCalendar',
       clock: 'panelClock',
-      update: 'panelUpdate'
+      update: 'panelUpdate',
+      help: 'panelHelp'
     };
     var tabs = {
       bible: 'tabBible',
@@ -276,7 +277,8 @@
       notes: 'tabNotes',
       calendar: 'tabCalendar',
       clock: 'tabClock',
-      update: 'tabUpdate'
+      update: 'tabUpdate',
+      help: 'tabHelp'
     };
     var key;
     if (name === 'sounds') {
@@ -296,13 +298,14 @@
     }
     lsSet(KEY_TAB, name);
     if (name === 'update') { drawUpdate(); }
+    if (name === 'help') { drawHelp(); }
     if (name === 'library') {
       if (state.libSection && state.libSection !== 'home') { openLibrarySection(state.libSection); }
       else { loadLibraryHome(); }
     }
     if (name === 'notes') { showNotesList(); }
     if (name === 'calendar') { drawCalendar(); }
-    if (name === 'clock') { drawClock(); drawClockToday(); clockTodayKey = dateKey(new Date()); drawTimer(); }
+    if (name === 'clock') { drawClock(); drawTimer(); }
     fitTabs();
     if (!keepScroll) { setScroll(0); }
   }
@@ -647,7 +650,6 @@
     var i, btn, title, blurb, shelf, grid = null, lastShelf = null;
     $('libraryList').style.display = 'block';
     $('libraryBook').style.display = 'none';
-    $('readingBackRow').style.display = 'block';
     clearNode(box);
     shelf = document.createElement('h1');
     shelf.className = 'chapter-title reading-heading';
@@ -725,24 +727,10 @@
   function drawLibraryBook(book, restore) {
     var box = $('libraryBook');
     var blocks = book.blocks || [];
-    var i, el, back, y;
+    var i, el, y;
     $('libraryList').style.display = 'none';
-    $('readingBackRow').style.display = 'none';
     box.style.display = 'block';
     clearNode(box);
-    back = document.createElement('button');
-    back.type = 'button';
-    back.className = 'back-list';
-    back.appendChild(textNode('\u2190 Recommended Reading'));
-    on(back, 'click', function () {
-      state.libOpen = null;
-      lsSet(KEY_LIB_BOOK, '');
-      lsSet(KEY_LIB_SCROLL, 0);
-      $('readingBackRow').style.display = 'block';
-      drawLibraryList();
-      setScroll(0);
-    });
-    box.appendChild(back);
     for (i = 0; i < blocks.length; i++) {
       el = document.createElement(blocks[i].type === 'h1' || blocks[i].type === 'h2' || blocks[i].type === 'h3' ? blocks[i].type : 'p');
       if (blocks[i].type === 'h2') { el.className = 'lib-h2'; }
@@ -783,11 +771,12 @@
   function drawLibrary() {
     loadLibrary(function (err, data) {
       var id, book;
+      /* Ignore a delayed load if the reader has left Recommended Reading. */
+      if (state.libSection !== 'reading') { return; }
       showLibrarySection('reading');
       if (err) {
         $('libraryList').style.display = 'block';
         $('libraryBook').style.display = 'none';
-        $('readingBackRow').style.display = 'block';
         clearNode($('libraryList'));
         $('libraryList').appendChild(textNode(err));
         return;
@@ -838,7 +827,8 @@
     grammar: 'libraryGrammar',
     etymology: 'libraryEtymology',
     'root-patterns': 'libraryRootPatterns',
-    research: 'libraryResearch'
+    research: 'libraryResearch',
+    sources: 'librarySources'
   };
 
   function isArray(value) {
@@ -872,6 +862,7 @@
     showLibrarySection(section);
     if (section === 'reading') { drawLibrary(); }
     if (section === 'research') { drawResearch(); }
+    if (section === 'sources') { drawSources(); }
     if (section === 'pronunciation') { drawSounds(); }
     if (section === 'grammar') { drawDeck('grammar'); }
     if (section === 'etymology') { drawDeck('etymology'); }
@@ -1244,9 +1235,6 @@
               addGrammarKey(parent, card);
             }
           }
-          if (hasStudyValue(front.flip)) {
-            addStudyPara(parent, 'study-text study-front-flip', String(front.flip));
-          }
         }
         return;
       }
@@ -1306,7 +1294,6 @@
              (hasDetail(back) && grammarMarks(String(back.explanation), back.explanation_marks).length))) {
           addGrammarKey(parent, card);
         }
-        if (hasStudyValue(back.kjb_ref)) { addStudyPara(parent, 'study-ref', String(back.kjb_ref)); }
         if (hasStudyValue(back.kjb_quote)) {
           if (deckName === 'grammar' && isArray(back.kjb_quote_marks)) {
             addGrammarPara(parent, 'study-quote', String(back.kjb_quote), back.kjb_quote_marks, '');
@@ -1314,6 +1301,7 @@
             addStudyPara(parent, 'study-quote', String(back.kjb_quote));
           }
         }
+        if (hasStudyValue(back.kjb_ref)) { addStudyPara(parent, 'study-ref', String(back.kjb_ref)); }
       }
       if (!multiVerses && hasStudyValue(back.verse_note)) { addStudyPara(parent, 'study-note', String(back.verse_note)); }
       if (hasDetail(back) && explanationLast) {
@@ -1367,7 +1355,9 @@
     var current = state[name + 'Group'] || 'All';
     var i;
     clearNode(box);
-    if (groups.length < 1 || !cards.length || (groups.length < 2 && name !== 'etymology' && name !== 'root-patterns')) {
+    if (groups.length <= 2 || !cards.length) {
+      /* No filtering is needed on a deck with only one group. */
+      state[name + 'Group'] = 'All';
       box.style.display = 'none';
       return;
     }
@@ -1719,7 +1709,7 @@
         section.className = 'grammar-group-intro ' + deckGroupClass(name, card);
         heading = document.createElement('h2');
         heading.className = 'grammar-group-heading';
-        heading.appendChild(textNode(g.title || g.name));
+        heading.appendChild(textNode(deckGroups(data, deckCards(data)).length <= 2 ? 'Introduction' : (g.title || g.name)));
         paragraph = document.createElement('p');
         paragraph.className = 'grammar-group-text';
         paragraph.appendChild(textNode(g.intro));
@@ -1743,6 +1733,7 @@
       updateStudyDeckTitle(name, data);
       group = state[name + 'Group'] || 'All';
       drawDeckFilters(name, data, cards);
+      group = state[name + 'Group'] || 'All';
       clearNode(grid);
       grid.style.minHeight = '';
       if (!cards.length) {
@@ -2069,6 +2060,99 @@
     } catch (e) {}
   }
 
+  /* ---------- Help ---------- */
+
+  var KEY_HELP_JSON = PREFIX + 'help.json';
+  var helpLoading = false;
+  var helpUpdates = 0;
+
+  function validHelp(data) {
+    return !!(data && typeof data.title === 'string' && typeof data.intro === 'string' && isArray(data.sections));
+  }
+
+  function renderHelp() {
+    var box = $('helpContent');
+    var data = state.help;
+    var i, j, section, card;
+    if (!box) { return; }
+    clearNode(box);
+    function add(parent, tag, cls, text) {
+      var el = document.createElement(tag);
+      if (cls) { el.className = cls; }
+      el.appendChild(textNode(text));
+      parent.appendChild(el);
+      return el;
+    }
+    if (!data) {
+      add(box, 'p', 'status', helpLoading ? 'Loading…' : 'Help could not be loaded. Connect to Wi-Fi and open Help again.');
+      return;
+    }
+    add(box, 'h1', 'chapter-title', data.title);
+    add(box, 'p', 'help-intro', data.intro);
+    for (i = 0; i < data.sections.length; i++) {
+      section = data.sections[i];
+      card = document.createElement('div');
+      card.className = 'help-section';
+      card.setAttribute('data-tab', section.tab || '');
+      add(card, 'h2', 'help-heading', section.heading);
+      for (j = 0; j < (isArray(section.lines) ? section.lines.length : 0); j++) {
+        var line = section.lines[j];
+        var email = 'afatherofthefatherless@gmail.com';
+        var at = typeof line === 'string' ? line.indexOf(email) : -1;
+        if (at >= 0) {
+          var helpLine = add(card, 'p', 'help-line', line.substring(0, at));
+          add(helpLine, 'span', 'offline-email', email);
+          if (at + email.length < line.length) {
+            helpLine.appendChild(textNode(line.substring(at + email.length)));
+          }
+        } else {
+          add(card, 'p', 'help-line', line);
+        }
+      }
+      box.appendChild(card);
+    }
+  }
+
+  function refreshHelpPanel() {
+    if (state.tab === 'help') { renderHelp(); }
+  }
+
+  function loadHelp(url, done) {
+    var first = !state.help;
+    var updates = helpUpdates;
+    var saved, parsed;
+    if (!state.help) {
+      saved = lsGet(KEY_HELP_JSON);
+      parsed = saved ? parseJSON(saved) : null;
+      if (validHelp(parsed)) { state.help = parsed; }
+    }
+    helpLoading = true;
+    xhrGet(url, function (err, text) {
+      var data = !err && text ? parseJSON(text) : null;
+      helpLoading = false;
+      if (validHelp(data) && (done || updates === helpUpdates)) {
+        lsSet(KEY_HELP_JSON, text);
+        state.help = data;
+        if (done) { helpUpdates += 1; }
+      }
+      if (first || state.tab === 'help' || done) { refreshHelpPanel(); }
+      if (done) { done(); }
+    });
+  }
+
+  function drawHelp() {
+    var saved, parsed;
+    if (!state.help) {
+      saved = lsGet(KEY_HELP_JSON);
+      parsed = saved ? parseJSON(saved) : null;
+      if (validHelp(parsed)) { state.help = parsed; }
+      if (!state.help && !helpLoading) {
+        loadHelp('help.json', null);
+      }
+    }
+    renderHelp();
+  }
+
   /* ---------- Research ---------- */
 
   var RESEARCH_FILE = 'the-singing-religion.md';
@@ -2130,6 +2214,7 @@
         /* The shared disclaimer footer ends the article with the email address as plain text. */
         continue;
       }
+      if (block.indexOf('Sources: ') === 0) { continue; }
       lines = block.split('\n');
       heading = /^(#{1,6})\s+(.*)$/.exec(block);
       if (heading && lines.length === 1) {
@@ -2160,6 +2245,86 @@
       }
       box.appendChild(el);
     }
+    el = document.createElement('p');
+    el.className = 'lib-p research-sources';
+    el.id = 'researchSourcesNote';
+    el.appendChild(textNode('Sources are in the Library under Sources.'));
+    box.appendChild(el);
+  }
+
+  /* ---------- Sources ---------- */
+
+  var KEY_SOURCES = PREFIX + 'sources.json';
+  var sourcesData = null;
+  var sourcesRequest = 0;
+
+  function validSources(data) {
+    return !!(data && data.contact && typeof data.contact.heading === 'string' &&
+      isArray(data.contact.lines) && isArray(data.groups));
+  }
+
+  function savedSources() {
+    var text = lsGet(KEY_SOURCES);
+    var data = text ? parseJSON(text) : null;
+    return validSources(data) ? data : null;
+  }
+
+  function renderSources(loading) {
+    var box = $('sourcesContent');
+    var i, j, card;
+    if (!box) { return; }
+    clearNode(box);
+    function add(parent, tag, cls, text) {
+      var el = document.createElement(tag);
+      el.className = cls;
+      el.appendChild(textNode(text));
+      parent.appendChild(el);
+      return el;
+    }
+    add(box, 'h1', 'chapter-title research-title', 'Sources');
+    if (!sourcesData) {
+      add(box, 'p', 'status', loading ? 'Loading…' : 'Sources could not be loaded. Connect to Wi-Fi and open Sources again.');
+      return;
+    }
+    card = add(box, 'div', 'sources-contact', '');
+    add(card, 'h2', 'sources-contact-heading', sourcesData.contact.heading);
+    for (j = 0; j < sourcesData.contact.lines.length; j++) {
+      add(card, 'p', 'sources-contact-line', String(sourcesData.contact.lines[j]));
+    }
+    for (i = 0; i < sourcesData.groups.length; i++) {
+      card = add(box, 'div', 'sources-group', '');
+      add(card, 'h2', 'lib-h2 sources-heading', String(sourcesData.groups[i].title || ''));
+      var list = isArray(sourcesData.groups[i].sources) ? sourcesData.groups[i].sources : [];
+      for (j = 0; j < list.length; j++) {
+        var p = add(card, 'p', 'lib-p sources-line', '');
+        researchInline(p, String(list[j]));
+      }
+    }
+  }
+
+  function loadSources(url, done) {
+    var id = ++sourcesRequest;
+    if (!sourcesData) { sourcesData = savedSources(); }
+    function finish(err, text) {
+      var data;
+      if (id === sourcesRequest) {
+        data = !err && text ? parseJSON(text) : null;
+        if (validSources(data)) {
+          if (lsGet(KEY_SOURCES) !== text) { lsSet(KEY_SOURCES, text); }
+          sourcesData = data;
+        }
+        if (!sourcesData) { sourcesData = savedSources(); }
+        if (state.tab === 'library' && state.libSection === 'sources') { renderSources(false); }
+      }
+      if (done) { done(); }
+    }
+    xhrGet(url, finish);
+  }
+
+  function drawSources() {
+    if (!sourcesData) { sourcesData = savedSources(); }
+    renderSources(!sourcesData);
+    if (!sourcesData) { loadSources('sources.json', null); }
   }
 
   function loadResearch(url, updating, done) {
@@ -2256,7 +2421,9 @@
           }
           lsSet(KEY_VERSION, JSON.stringify(remote));
           state.version = remote;
+          loadHelp(cacheBust('help.json'), function () {
           loadResearch(cacheBust(RESEARCH_FILE), true, function () {
+          loadSources(cacheBust('sources.json'), function () {
           refreshAppCache();
           drawUpdate();
           if (String(remote.contentVersion) !== APP_VERSION) {
@@ -2264,6 +2431,8 @@
           } else {
             setUpdateStatus('Up to date');
           }
+          });
+          });
           });
           });
           });
@@ -2560,7 +2729,6 @@
       group = itemsForDay(key);
       for (j = 0; j < group.length; j++) {
         line = '- ' + (group[j].text || '');
-        if (validAlertTime(group[j].alertTime)) { line += ' (' + formatAlertTime(group[j].alertTime) + ')'; }
         if (group[j].done) { line += ' (done)'; }
         lines.push(line);
       }
@@ -2584,18 +2752,40 @@
   /* v75: streak counter. Counts every marked day, including after gaps. */
   var KEY_STREAK_DAYS = PREFIX + 'streak.days';
   var KEY_STREAK_OFFSET = PREFIX + 'streak.offset';
-  var STREAK_START_OFFSET = 115;
+  var KEY_STREAK_SEEDED = PREFIX + 'streak.seeded2';
   var streakSeenDay = '';
 
-  function streakOffset() {
-    var raw = lsGet(KEY_STREAK_OFFSET);
-    var n;
-    if (raw === null || raw === undefined || raw === '') {
-      lsSet(KEY_STREAK_OFFSET, String(STREAK_START_OFFSET));
-      return STREAK_START_OFFSET;
+  /* v76: replace the carried-over offset with the actual marked days, once. */
+  function seedStreakDays() {
+    var raw, days, seen, d, end, k, i;
+    if (lsGet(KEY_STREAK_SEEDED) === '1') { return; }
+    raw = lsGet(KEY_STREAK_OFFSET);
+    if (raw !== null && raw !== undefined && raw !== '' && parseInt(raw, 10) !== 115 && parseInt(raw, 10) !== 0) {
+      return;
     }
+    days = streakDays();
+    seen = {};
+    for (i = 0; i < days.length; i++) { seen[days[i]] = true; }
+    d = new Date(2026, 8, 5, 12, 0, 0);
+    end = new Date(2026, 11, 29, 12, 0, 0);
+    while (d.getTime() <= end.getTime()) {
+      k = dateKey(d);
+      if (!seen[k]) { seen[k] = true; days.push(k); }
+      d.setDate(d.getDate() + 1);
+    }
+    days.sort();
+    /* Save the days before clearing the old offset, so a failed save can retry. */
+    if (!lsSet(KEY_STREAK_DAYS, JSON.stringify(days))) { return; }
+    if (!lsSet(KEY_STREAK_OFFSET, '0')) { return; }
+    lsSet(KEY_STREAK_SEEDED, '1');
+  }
+
+  function streakOffset() {
+    var raw, n;
+    seedStreakDays();
+    raw = lsGet(KEY_STREAK_OFFSET);
     n = parseInt(raw, 10);
-    if (isNaN(n) || n < 0) { return STREAK_START_OFFSET; }
+    if (isNaN(n) || n < 0) { return 0; }
     return n;
   }
 
@@ -2773,17 +2963,10 @@
     on(tick, 'click', function () {
       item.done = !item.done;
       saveDays();
-      if (item.done) { removeRingingAlert('day:' + item.id); }
       redraw();
     });
     text.className = 'day-text';
     text.appendChild(textNode(item.text));
-    if (validAlertTime(item.alertTime)) {
-      var alertBadge = document.createElement('span');
-      alertBadge.className = 'day-alert-badge';
-      alertBadge.appendChild(textNode(formatAlertTime(item.alertTime)));
-      text.appendChild(alertBadge);
-    }
     del.type = 'button';
     del.className = 'day-del';
     del.appendChild(textNode('\u2715'));
@@ -2807,7 +2990,6 @@
       for (i = 0; i < dayItems.length; i++) {
         if (dayItems[i].id === item.id) { dayItems.splice(i, 1); break; }
       }
-      removeRingingAlert('day:' + item.id);
       saveDays();
       redraw();
     });
@@ -2816,23 +2998,6 @@
     row.appendChild(text);
     row.appendChild(confirm);
     return row;
-  }
-
-  function validAlertTime(value) {
-    return typeof value === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value);
-  }
-
-  function formatAlertTime(value) {
-    var h = parseInt(value.substring(0, 2), 10);
-    var m = value.substring(3, 5);
-    if (clockPrefs.hour24) { return pad2(h) + ':' + m; }
-    return (h % 12 === 0 ? 12 : h % 12) + ':' + m + (h >= 12 ? ' PM' : ' AM');
-  }
-
-  function setDayAlert(enabled) {
-    $('dayAlertTimes').style.display = enabled ? 'block' : 'none';
-    $('dayAlertToggle').setAttribute('aria-expanded', enabled ? 'true' : 'false');
-    setText($('dayAlertToggle'), enabled ? 'Remove alert' : 'Set alert (optional)');
   }
 
   var dayAddTouchAt = 0;
@@ -2859,18 +3024,13 @@
   function addDayItem() {
     var input = $('dayItemText');
     var text = trimText(input ? input.value : '');
-    var alertTime = '';
     var item;
     var saved;
     if (!text) {
       setDayAddStatus('Type an item first, then tap Add');
       return;
     }
-    if ($('dayAlertToggle').getAttribute('aria-expanded') === 'true') {
-      alertTime = pad2(parseInt($('dayAlertHour').value, 10)) + ':' + pad2(parseInt($('dayAlertMinute').value, 10));
-      try { unlockAlarmAudio(); } catch (err) {}
-    }
-    item = { id: newId(), date: calSelected, text: text, done: false, alertTime: alertTime };
+    item = { id: newId(), date: calSelected, text: text, done: false };
     dayItems.push(item);
     saved = saveDays();
     if (!saved) {
@@ -2879,93 +3039,37 @@
       return;
     }
     input.value = '';
-    setDayAlert(false);
     setDayAddStatus('');
     drawCalendar();
-    try { drawClockToday(); } catch (err2) {}
-    try { checkCalendarAlerts(); } catch (err3) {}
   }
 
-  /* ----- Alarm ----- */
+  /* ----- Timer audio ----- */
 
-  var KEY_ALARM = 'bd_mini_alarm_v1';
-  var alarm = { enabled: false, hour: 7, minute: 30, label: '', lastFiredKey: '' };
-  var alarmReady = false;
   var alarmRinging = false;
   var alarmTimer = null;
+  var alarmDeadline = 0;
   var alarmContext = null;
   var alarmUnlocked = false;
   var alarmBuffer = null;
   var alarmSources = [];
-  var alarmFormat = null;
+  var KEY_TIMER_SOUND = PREFIX + 'timer.sound';
+  var TIMER_SOUNDS = {
+    ngoni: 'ngoni-sting-1.mp3'
+  };
 
-  function alarmInteger(value, max) {
-    return typeof value === 'number' && value >= 0 && value <= max && Math.floor(value) === value;
+  /* The timer uses Robin's recorded ngoni. Move any earlier choice to it. */
+  function timerSound() {
+    if (lsGet(KEY_TIMER_SOUND) !== 'ngoni') { lsSet(KEY_TIMER_SOUND, 'ngoni'); }
+    return 'ngoni';
   }
 
-  function readAlarm() {
-    var raw = lsGet(KEY_ALARM);
-    var p = raw ? parseJSON(raw) : null;
-    if (p && typeof p === 'object' && alarmInteger(p.hour, 23) && alarmInteger(p.minute, 59)) {
-      alarm = {
-        enabled: p.enabled === true,
-        hour: p.hour,
-        minute: p.minute,
-        label: typeof p.label === 'string' ? p.label.substring(0, 40) : '',
-        lastFiredKey: typeof p.lastFiredKey === 'string' ? p.lastFiredKey : ''
-      };
+  function syncTimerSoundSource(audio) {
+    var file = TIMER_SOUNDS[timerSound()];
+    if (audio && audio.getAttribute('src') !== file) {
+      audio.setAttribute('src', file);
+      audio.load();
+      alarmMediaUnlocked = false;
     }
-  }
-
-  function saveAlarm() {
-    var ok = lsSet(KEY_ALARM, JSON.stringify(alarm));
-    $('alarmSaveError').style.display = ok ? 'none' : 'block';
-    return ok;
-  }
-
-  function alarmHourLabel(h) {
-    var n;
-    if (clockPrefs.hour24) { return pad2(h); }
-    n = h % 12;
-    if (n === 0) { n = 12; }
-    return n + (h >= 12 ? ' PM' : ' AM');
-  }
-
-  function alarmTime() {
-    var h = alarm.hour;
-    if (clockPrefs.hour24) { return pad2(h) + ':' + pad2(alarm.minute); }
-    return (h % 12 === 0 ? 12 : h % 12) + ':' + pad2(alarm.minute) + (h >= 12 ? ' PM' : ' AM');
-  }
-
-  function drawAlarmFormat() {
-    var i, opts, status;
-    if (!alarmReady) { return; }
-    if (alarmFormat !== clockPrefs.hour24) {
-      opts = $('alarmHour').options;
-      for (i = 0; i < opts.length; i++) {
-        opts[i].text = alarmHourLabel(i);
-        if ($('dayAlertHour').options[i]) { $('dayAlertHour').options[i].text = alarmHourLabel(i); }
-      }
-      if (alarmFormat !== null) {
-        drawCalendar();
-        drawClockToday();
-      }
-      alarmFormat = clockPrefs.hour24;
-    }
-    status = alarm.enabled ? 'Alarm set for ' + alarmTime() : 'Alarm is off';
-    if (alarm.enabled && alarm.label) { status += ' \u2014 ' + alarm.label; }
-    setText($('alarmStatus'), status);
-  }
-
-  function drawAlarm() {
-    $('alarmHour').value = String(alarm.hour);
-    $('alarmMinute').value = String(alarm.minute);
-    $('alarmLabel').value = alarm.label;
-    $('alarmHour').disabled = alarm.enabled;
-    $('alarmMinute').disabled = alarm.enabled;
-    $('alarmLabel').disabled = alarm.enabled;
-    setText($('alarmToggle'), alarm.enabled ? 'Turn off' : 'Set alarm');
-    drawAlarmFormat();
   }
 
   function startAlarmNode(node, when) {
@@ -2996,7 +3100,6 @@
   var alarmMediaUnlocked = false;
   var alarmMediaActive = false;
   var alarmMediaGeneration = 0;
-  var alarmMediaTest = false;
   var alarmMediaBound = false;
 
   function getAlarmMedia() {
@@ -3028,10 +3131,12 @@
     var audio = getAlarmMedia();
     var result, ok = true;
     if (!audio) { return false; }
+    syncTimerSoundSource(audio);
     if (alarmMediaUnlocked) { return true; }
     if (alarmMediaActive) { return true; }
     try {
       audio.muted = true;
+      audio.loop = false;
       try {
         result = audio.play();
       } finally {
@@ -3074,6 +3179,7 @@
       source.connect(ctx.destination);
       startAlarmNode(source, 0);
       alarmUnlocked = true;
+      loadAlarmBuffer(ctx, null);
       return true;
     } catch (e) {
       alarmUnlocked = false;
@@ -3081,40 +3187,53 @@
     }
   }
 
-  function makeAlarmBuffer(ctx) {
-    var rate = ctx.sampleRate || 22050;
-    var length = Math.floor(rate * 2.2);
-    var buffer = ctx.createBuffer(1, length, rate);
-    var data = buffer.getChannelData(0);
-    var notes = [523.25, 659.25, 783.99];
-    var i, n, t, start, env, value, peak = 0;
-    for (n = 0; n < notes.length; n++) {
-      start = Math.floor(n * 0.22 * rate);
-      for (i = start; i < length; i++) {
-        t = (i - start) / rate;
-        env = t < 0.015 ? t / 0.015 : Math.exp(-2.6 * (t - 0.015));
-        value = Math.sin(2 * Math.PI * notes[n] * t) + 0.25 * Math.sin(4 * Math.PI * notes[n] * t);
-        data[i] += env * value;
-      }
+  var alarmBufferLoading = false;
+  var alarmBufferCallbacks = [];
+
+  function loadAlarmBuffer(ctx, done) {
+    var xhr;
+    if (alarmBuffer) {
+      if (done) { done(true); }
+      return;
     }
-    for (i = length - Math.floor(rate * 0.1); i < length; i++) {
-      data[i] *= (length - 1 - i) / (rate * 0.1);
+    if (done) { alarmBufferCallbacks.push(done); }
+    if (alarmBufferLoading) { return; }
+    alarmBufferLoading = true;
+
+    function finish(buffer) {
+      var callbacks = alarmBufferCallbacks;
+      var i;
+      if (!alarmBufferLoading) { return; }
+      alarmBufferLoading = false;
+      alarmBufferCallbacks = [];
+      if (buffer && ctx === alarmContext) { alarmBuffer = buffer; }
+      for (i = 0; i < callbacks.length; i++) { callbacks[i](!!alarmBuffer); }
     }
-    for (i = 0; i < length; i++) {
-      if (Math.abs(data[i]) > peak) { peak = Math.abs(data[i]); }
-    }
-    if (peak > 0) {
-      for (i = 0; i < length; i++) { data[i] /= peak; }
-    }
-    return buffer;
+    try {
+      xhr = new XMLHttpRequest();
+      xhr.open('GET', TIMER_SOUNDS.ngoni, true);
+      xhr.responseType = 'arraybuffer';
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) { return; }
+        if (!((xhr.status >= 200 && xhr.status < 300) || xhr.status === 0) || !xhr.response) {
+          finish(null);
+          return;
+        }
+        try {
+          ctx.decodeAudioData(xhr.response, function (buffer) { finish(buffer); }, function () { finish(null); });
+        } catch (e) { finish(null); }
+      };
+      xhr.onerror = function () { finish(null); };
+      xhr.send(null);
+    } catch (e2) { finish(null); }
   }
 
   function stopAlarmSound() {
     var i, audio = $('alarmAudio');
     alarmMediaGeneration += 1;
     alarmMediaActive = false;
-    alarmMediaTest = false;
     if (audio && typeof audio.pause === 'function') {
+      try { audio.loop = false; } catch (e5) {}
       try { audio.pause(); } catch (e3) {}
       resetAlarmMediaTime(audio);
       try { audio.muted = false; } catch (e4) {}
@@ -3126,31 +3245,26 @@
     alarmSources = [];
   }
 
-  function playWebAlarmChime() {
-    var ctx = getAlarmContext();
-    var source, gain, result;
-    if (!ctx) { return false; }
+  function startRecordedAlarm(ctx) {
+    var source, gain;
     try {
-      if (typeof ctx.resume === 'function' && ctx.state !== 'running') {
-        result = ctx.resume();
-        catchAlarmPromise(result, function () {});
-      }
-      if (!alarmBuffer) { alarmBuffer = makeAlarmBuffer(ctx); }
       source = ctx.createBufferSource();
       source.buffer = alarmBuffer;
+      source.loop = alarmRinging;
       if (typeof ctx.createGain === 'function') {
         gain = ctx.createGain();
       } else if (typeof ctx.createGainNode === 'function') {
         gain = ctx.createGainNode();
       }
       if (gain) {
-        gain.gain.value = 0.65;
+        gain.gain.value = 1;
         source.connect(gain);
         gain.connect(ctx.destination);
-      } else {
-        /* Older WebKit without gain nodes: scale a separate buffer safely. */
-        return playScaledWebAlarm(ctx, source);
+        startAlarmNode(source, 0);
+        alarmSources.push(source);
+        return true;
       }
+      source.connect(ctx.destination);
       startAlarmNode(source, 0);
       alarmSources.push(source);
       return true;
@@ -3159,45 +3273,51 @@
     }
   }
 
-  function playScaledWebAlarm(ctx, source) {
-    var i, buffer = ctx.createBuffer(1, alarmBuffer.length, alarmBuffer.sampleRate);
-    var from = alarmBuffer.getChannelData(0);
-    var to = buffer.getChannelData(0);
-    for (i = 0; i < from.length; i++) { to[i] = from[i] * 0.65; }
-    source.buffer = buffer;
-    source.connect(ctx.destination);
-    startAlarmNode(source, 0);
-    alarmSources.push(source);
-    return true;
+  function playWebAlarmChime() {
+    var ctx = getAlarmContext();
+    var result, generation = alarmMediaGeneration;
+    if (!ctx) { return false; }
+    try {
+      if (typeof ctx.resume === 'function' && ctx.state !== 'running') {
+        result = ctx.resume();
+        catchAlarmPromise(result, function () {});
+      }
+      if (alarmBuffer) { return startRecordedAlarm(ctx); }
+      loadAlarmBuffer(ctx, function (ok) {
+        if (ok && generation === alarmMediaGeneration && ctx === alarmContext && !checkAlarmDeadline()) {
+          startRecordedAlarm(ctx);
+        }
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   function alarmMediaFailed(generation) {
-    var audio, wasTest, ok;
+    var audio;
     if (generation !== alarmMediaGeneration || !alarmMediaActive) { return; }
-    wasTest = alarmMediaTest;
     alarmMediaActive = false;
     audio = $('alarmAudio');
     if (audio) {
       try { audio.pause(); } catch (e) {}
       resetAlarmMediaTime(audio);
     }
-    ok = playWebAlarmChime();
-    if (wasTest) {
-      setText($('alarmSoundStatus'), ok ? 'Test chime played using the backup sound.' :
-        'Sound is not available in this browser. The alarm banner will still appear.');
-    }
+    playWebAlarmChime();
   }
 
   function playAlarmChime() {
     var audio = getAlarmMedia();
     var result, generation;
     stopAlarmSound();
+    syncTimerSoundSource(audio);
     generation = alarmMediaGeneration;
     if (audio && !audio.error) {
       try {
         resetAlarmMediaTime(audio);
         try { audio.volume = 1; } catch (e) {}
         audio.muted = false;
+        audio.loop = alarmRinging;
         alarmMediaActive = true;
         result = audio.play();
         alarmMediaUnlocked = true;
@@ -3228,16 +3348,17 @@
       line.appendChild(textNode(ringingAlerts[i].text));
       box.appendChild(line);
     }
-    setText($('alarmStop'), ringingAlerts.length === 1 && ringingAlerts[0].id === 'alarm' ? 'Stop alarm' : 'Stop');
+    setText($('alarmStop'), 'Stop');
   }
 
   function stopRingingAlarm() {
     alarmRinging = false;
     ringingAlerts = [];
     if (alarmTimer !== null) {
-      window.clearInterval(alarmTimer);
+      window.clearTimeout(alarmTimer);
       alarmTimer = null;
     }
+    alarmDeadline = 0;
     stopAlarmSound();
     $('alarmBanner').style.display = 'none';
   }
@@ -3264,144 +3385,39 @@
     $('alarmBanner').style.display = 'block';
     if (!alarmRinging) {
       alarmRinging = true;
+      alarmDeadline = new Date().getTime() + 60000;
+      alarmTimer = window.setTimeout(function () {
+        alarmTimer = null;
+        if (alarmRinging) { stopRingingAlarm(); }
+      }, 60000);
       playAlarmChime();
-      alarmTimer = window.setInterval(function () {
-        if (alarmRinging) { playAlarmChime(); }
-      }, 2500);
     }
   }
 
-  function checkCalendarAlerts() {
-    var now, today, time, key, i, j, item, stored, changed = false, fired = [];
-    if (!alarmReady) { return; }
-    now = new Date();
-    today = dateKey(now);
-    time = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
-    key = today + ' ' + time;
-    for (i = 0; i < dayItems.length; i++) {
-      item = dayItems[i];
-      if (!item || item.done || item.date !== today || item.alertTime !== time || item.alertFired === key) { continue; }
-      if (!stored) { stored = loadList(KEY_DAYS); }
-      item.alertFired = key;
-      var already = false;
-      for (j = 0; j < stored.length; j++) {
-        if (stored[j] && stored[j].id === item.id && (stored[j].alertFired === key || stored[j].done)) { already = true; }
-      }
-      if (!already) {
-        fired.push(item);
-        changed = true;
-      }
+  /* Browsers may delay timers while the app is in the background. */
+  function checkAlarmDeadline() {
+    if (alarmRinging && alarmDeadline && new Date().getTime() >= alarmDeadline) {
+      stopRingingAlarm();
+      return true;
     }
-    if (changed) { saveDays(); }
-    for (i = 0; i < fired.length; i++) {
-      startRingingAlert('day:' + fired[i].id, 'Calendar \u00b7 ' + formatAlertTime(time) + ' \u2014 ' + fired[i].text);
-    }
-  }
-
-  function checkAlarm() {
-    var now, key, text, stored;
-    if (!alarmReady || !alarm.enabled) { return; }
-    now = new Date();
-    if (now.getHours() !== alarm.hour || now.getMinutes() !== alarm.minute) { return; }
-    key = dateKey(now) + ' ' + pad2(alarm.hour) + ':' + pad2(alarm.minute);
-    if (alarm.lastFiredKey === key) { return; }
-    stored = parseJSON(lsGet(KEY_ALARM));
-    if (stored && stored.lastFiredKey === key) {
-      alarm.lastFiredKey = key;
-      return;
-    }
-    alarm.lastFiredKey = key;
-    saveAlarm();
-    text = 'Alarm \u00b7 ' + alarmTime();
-    if (alarm.label) { text += ' \u2014 ' + alarm.label; }
-    startRingingAlert('alarm', text);
+    return false;
   }
 
   function bindAlarm() {
-    var i, opt, select;
-    select = $('alarmHour');
-    for (i = 0; i < 24; i++) {
-      opt = document.createElement('option');
-      opt.value = String(i);
-      opt.appendChild(textNode(alarmHourLabel(i)));
-      select.appendChild(opt);
-    }
-    select = $('alarmMinute');
-    for (i = 0; i < 60; i++) {
-      opt = document.createElement('option');
-      opt.value = String(i);
-      opt.appendChild(textNode(pad2(i)));
-      select.appendChild(opt);
-    }
-    function fillAlertSelect(id, count, hours) {
-      var n, option;
-      for (n = 0; n < count; n++) {
-        option = document.createElement('option');
-        option.value = String(n);
-        option.appendChild(textNode(hours ? alarmHourLabel(n) : pad2(n)));
-        $(id).appendChild(option);
-      }
-    }
-    fillAlertSelect('dayAlertHour', 24, true);
-    fillAlertSelect('dayAlertMinute', 60, false);
-    on($('dayAlertToggle'), 'click', function () {
-      var enable = $('dayAlertToggle').getAttribute('aria-expanded') !== 'true';
-      var now = new Date();
-      if (enable) {
-        $('dayAlertHour').value = String(now.getHours());
-        $('dayAlertMinute').value = String(now.getMinutes());
-        unlockAlarmAudio();
-      }
-      setDayAlert(enable);
-    });
-    setDayAlert(false);
-
-    readAlarm();
-    alarmReady = true;
-    drawAlarm();
-
-    on($('alarmToggle'), 'click', function () {
-      setText($('alarmSoundStatus'), '');
-      if (alarm.enabled) {
-        alarm.enabled = false;
-        removeRingingAlert('alarm');
-      } else {
-        unlockAlarmAudio();
-        alarm.hour = parseInt($('alarmHour').value, 10);
-        alarm.minute = parseInt($('alarmMinute').value, 10);
-        alarm.label = $('alarmLabel').value.replace(/^\s+|\s+$/g, '').substring(0, 40);
-        alarm.enabled = true;
-        if (!getAlarmMedia() && !alarmContext) {
-          setText($('alarmSoundStatus'), 'Sound is not available in this browser. The alarm banner will still appear.');
-        }
-      }
-      saveAlarm();
-      drawAlarm();
-      checkAlarm();
-    });
-
-    on($('alarmTest'), 'click', function () {
-      var ok = playAlarmChime();
-      var primary = ok && alarmMediaActive;
-      alarmMediaTest = primary;
-      unlockWebAlarmAudio();
-      setText($('alarmSoundStatus'), primary ? 'Test chime played.' :
-        (ok ? 'Test chime played using the backup sound.' :
-        'Sound is not available in this browser. The alarm banner will still appear.'));
-    });
-
+    on($('alarmAudio'), 'timeupdate', checkAlarmDeadline);
     on($('alarmStop'), 'click', stopRingingAlarm);
 
+    timerSound();
+    on($('timerTestSound'), 'click', function () {
+      if (alarmRinging) { stopRingingAlarm(); }
+      try { unlockAlarmAudio(); } catch (e) {}
+      playAlarmChime();
+    });
     function unlockOnTap(e) {
       var target = e.target || e.srcElement;
-      var n, needed = alarm.enabled || timer.running;
+      checkAlarmDeadline();
+      var needed = timer.running;
       if (target === $('alarmStop')) { return; }
-      for (n = target; n; n = n.parentNode) {
-        if (n === $('alarmTest')) { return; }
-      }
-      for (n = 0; !needed && n < dayItems.length; n++) {
-        if (dayItems[n] && !dayItems[n].done && validAlertTime(dayItems[n].alertTime)) { needed = true; }
-      }
       if (!needed) { return; }
       if ((alarmMediaUnlocked || !getAlarmMedia()) &&
           (alarmUnlocked || !(window.AudioContext || window.webkitAudioContext)) &&
@@ -3419,30 +3435,20 @@
     document.addEventListener('keydown', unlockOnTap, true);
 
     on(window, 'storage', function (e) {
-      if (e.key !== KEY_ALARM) { return; }
-      if (e.newValue === null) {
-        alarm = { enabled: false, hour: 7, minute: 30, label: '', lastFiredKey: '' };
-      } else {
-        readAlarm();
-      }
-      if (!alarm.enabled) { removeRingingAlert('alarm'); }
-      drawAlarm();
-    });
-    on(window, 'storage', function (e) {
       if (e.key === KEY_DAYS) {
         loadDays();
         drawCalendar();
-        drawClockToday();
       }
     });
-    on(window, 'pageshow', function () { checkAlarm(); checkCalendarAlerts(); markStreakToday(); });
+    on(window, 'pageshow', function () { checkAlarmDeadline(); markStreakToday(); });
+    on(window, 'pagehide', function () {
+      if (alarmRinging) { stopRingingAlarm(); }
+      else { stopAlarmSound(); }
+    });
     on(document, 'visibilitychange', function () {
-      checkAlarm();
-      checkCalendarAlerts();
+      checkAlarmDeadline();
       if (!document.hidden) { markStreakToday(); }
     });
-    checkAlarm();
-    checkCalendarAlerts();
   }
 
   /* ----- Clock ----- */
@@ -3486,28 +3492,6 @@
     setText($('clockHour'), clockPrefs.hour24 ? '12-hour' : '24-hour');
     setText($('clockSeconds'), clockPrefs.seconds ? 'Hide seconds' : 'Show seconds');
     if ($('tabTime')) { setText($('tabTime'), pad2(now.getHours()) + ':' + pad2(now.getMinutes())); }
-    drawAlarmFormat();
-  }
-
-  function drawClockToday() {
-    var box = $('clockTodayItems');
-    var key = dateKey(new Date());
-    var list = itemsForDay(key);
-    var open = 0;
-    var i;
-    clearNode(box);
-    for (i = 0; i < list.length; i++) { if (!list[i].done) { open += 1; } }
-    setText($('clockTodayTitle'), 'Today' + (list.length ? ' \u00b7 ' + open + ' to do' : ''));
-    if (!list.length) {
-      var p = document.createElement('p');
-      p.className = 'clock-empty';
-      p.appendChild(textNode('Nothing added for today.'));
-      box.appendChild(p);
-      return;
-    }
-    for (i = 0; i < list.length; i++) {
-      box.appendChild(makeDayItemRow(list[i], function () { drawClockToday(); }));
-    }
   }
 
   function timerSecondsLeft() {
@@ -3570,21 +3554,10 @@
   }
 
   function tickClock() {
+    checkAlarmDeadline();
     drawClock();
-    checkAlarm();
-    checkCalendarAlerts();
     if (timer.running || timer.done) { drawTimer(); }
-    if (state.tab === 'clock') { drawClockTodayIfDateChanged(); }
     watchStreakDay();
-  }
-
-  var clockTodayKey = '';
-  function drawClockTodayIfDateChanged() {
-    var key = dateKey(new Date());
-    if (key !== clockTodayKey) {
-      clockTodayKey = key;
-      drawClockToday();
-    }
   }
 
   function fitTabs() {
@@ -3617,7 +3590,6 @@
     on($('noteNew'), 'click', createNote);
     on($('noteSearch'), 'input', drawNotesList);
     on($('noteSearch'), 'keyup', drawNotesList);
-    on($('noteBack'), 'click', showNotesList);
     for (i = 0; i < ids.length; i++) {
       on($(ids[i]), 'input', noteTyped);
       on($(ids[i]), 'keyup', noteTyped);
@@ -3661,10 +3633,6 @@
       clockPrefs.seconds = !clockPrefs.seconds;
       saveClockPrefs();
       drawClock();
-    });
-    on($('clockOpenCal'), 'click', function () {
-      goToday();
-      showTab('calendar');
     });
     on($('timer10'), 'click', function () { setTimerMinutes(10); });
     on($('timer20'), 'click', function () { setTimerMinutes(20); });
@@ -3715,12 +3683,12 @@
     if (scrollTimer) { clearTimeout(scrollTimer); }
     scrollTimer = setTimeout(function () {
       if (state.tab === 'bible') { lsSet(KEY_SCROLL, scrollY()); }
-      if (state.tab === 'library' && state.libOpen && state.libSection !== 'research') { lsSet(KEY_LIB_SCROLL, scrollY()); }
+      if (state.tab === 'library' && state.libOpen && state.libSection !== 'research' && state.libSection !== 'sources') { lsSet(KEY_LIB_SCROLL, scrollY()); }
     }, 200);
   }
 
   /* ---------- Automatic offline saving (iOS 9 AppCache) ---------- */
-  var APP_VERSION = '75.2';
+  var APP_VERSION = '80';
   var ac = window.applicationCache || null;
   var offlineDetail = 'Offline cache: checking...';
   var hadOfflineCopy = false;
@@ -4201,18 +4169,19 @@
 
     on($('tabBible'), 'click', function () { showTab('bible'); });
     on($('tabLibrary'), 'click', function () {
+      state.libOpen = '';
+      if (lsGet(KEY_LIB_BOOK)) { lsSet(KEY_LIB_BOOK, ''); }
       state.libSection = 'home';
       showTab('library');
     });
-    on($('readingBack'), 'click', backToLibraryHome);
-    on($('pronunciationBack'), 'click', backToLibraryHome);
-    on($('grammarBack'), 'click', backToLibraryHome);
-    on($('etymologyBack'), 'click', backToLibraryHome);
-    on($('rootPatternsBack'), 'click', backToLibraryHome);
     on($('tabUpdate'), 'click', function () { showTab('update'); });
+    on($('tabHelp'), 'click', function () { showTab('help'); });
+    on($('updateHelp'), 'click', function () { showTab('help'); });
+    loadHelp('help.json', null);
     on($('researchItem'), 'click', function () { openLibrarySection('research'); });
     loadResearch(RESEARCH_FILE, false, null);
-    on($('researchBack'), 'click', backToLibraryHome);
+    on($('libSourcesTile'), 'click', function () { openLibrarySection('sources'); });
+    loadSources('sources.json', null);
     bindPlanner();
 
     on($('bookBtn'), 'click', openBookPicker);

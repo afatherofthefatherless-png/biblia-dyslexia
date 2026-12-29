@@ -1,0 +1,71 @@
+{
+  "title": "How to use this iPad",
+  "intro": "This iPad is for reading and learning. Tap a tab above to move around. You cannot break anything.",
+  "sections": [
+    {
+      "tab": "Bible",
+      "heading": "Bible",
+      "lines": [
+        "Tap the book name to pick a book and chapter.",
+        "Tap Previous or Next to turn the chapter.",
+        "Tap the text size button to make the words bigger or smaller."
+      ]
+    },
+    {
+      "tab": "Library",
+      "heading": "Library",
+      "lines": [
+        "Recommended Reading lists good books to read.",
+        "There are four card decks: Pronunciation, Grammar, Core English Root Patterns, and King James Bible Old Friends.",
+        "Tap a card to open it. Read the front first.",
+        "Tap Flip to see the back.",
+        "Tap Library to go back to the tiles."
+      ]
+    },
+    {
+      "tab": "Notes",
+      "heading": "Notes",
+      "lines": [
+        "Tap New note to start a note.",
+        "You can link a note to the Bible chapter you are reading.",
+        "Tap Backup / Copy all notes and calendar to copy all your notes and your calendar. Keep the copy safe."
+      ]
+    },
+    {
+      "tab": "Calendar",
+      "heading": "Calendar",
+      "lines": [
+        "Each day you open the app turns green.",
+        "The flame counts the days you've studied.",
+        "Tap a day, type an item, then tap + to add it.",
+        "The calendar does not send alerts."
+      ]
+    },
+    {
+      "tab": "Clock",
+      "heading": "Clock",
+      "lines": [
+        "The clock shows the time and date.",
+        "You can choose a 12-hour clock or hide the seconds.",
+        "Set the Study timer for 10, 20 or 30 minutes.",
+        "Tap Test sound to hear the ngoni once. When time is up, the ngoni repeats until you tap Stop, or for one minute."
+      ]
+    },
+    {
+      "tab": "Update",
+      "heading": "Update",
+      "lines": [
+        "Tap Check for updates to get the newest version.",
+        "Tap Download all for offline when you have Wi-Fi.",
+        "Once saved, everything works without the internet."
+      ]
+    },
+    {
+      "tab": "Help",
+      "heading": "Help",
+      "lines": [
+        "This is where you are now. Need a hand? Email us at afatherofthefatherless@gmail.com"
+      ]
+    }
+  ]
+}
