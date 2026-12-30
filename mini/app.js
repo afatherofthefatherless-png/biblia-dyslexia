@@ -2038,7 +2038,7 @@
       state.version = v;
     }
     /* Show the version of the code actually running, not a newer version file. */
-    setText($('versionLine'), 'Content version ' + APP_VERSION + ' · 2026-12-29');
+    setText($('versionLine'), 'Content version ' + APP_VERSION + ' · 2026-12-30');
     setText($('cacheLine'), offlineDetail);
     renderDiagnostic();
   }
@@ -3727,7 +3727,7 @@
   }
 
   /* ---------- Automatic offline saving (iOS 9 AppCache) ---------- */
-  var APP_VERSION = '82.1';
+  var APP_VERSION = '82.2';
   var ac = window.applicationCache || null;
   var offlineDetail = 'Offline cache: checking...';
   var hadOfflineCopy = false;
