@@ -679,7 +679,7 @@ body { padding-bottom: 64px; }
   -webkit-box-sizing: border-box;
   box-sizing: border-box;
   width: 48.5%;
-  min-height: 190px;
+  min-height: 0;
   margin: 0 0 18px 0;
   padding: 22px 16px 18px 16px;
   text-align: left;
@@ -1046,7 +1046,7 @@ div.sound-card.study-card {
 .study-back-body {
   -webkit-box-sizing: border-box;
   box-sizing: border-box;
-  min-height: 360px;
+  min-height: 0;
   height: auto;
   max-height: none;
   overflow: visible;
@@ -2180,3 +2180,355 @@ button.lib-tile.lib-sources {
 .sources-heading { margin: 0 0 14px 0; color: #FACC15; line-height: 1.4; }
 .sources-line { font-size: 20px; line-height: 1.6; margin: 0 0 14px 0; }
 .sources-line:last-child { margin-bottom: 0; }
+
+/* v83: every content box fits its text (Robin, 29 Dec).
+   Only the current card face is rendered; no CSS Grid is needed on iOS 9. */
+div.sound-card,
+.big-card,
+.big-card.study-big,
+div.sound-card.fixed-card,
+div.big-card.fixed-card {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  padding-bottom: 10px;
+}
+div.sound-card.fixed-card,
+div.big-card.fixed-card {
+  padding: 6px 10px 10px 10px;
+}
+div.fixed-card > .card-scroll {
+  position: static;
+  display: block;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  -webkit-overflow-scrolling: auto;
+  margin: 0;
+  word-wrap: break-word;
+}
+div.fixed-card .study-front-body,
+div.fixed-card .study-back-body,
+.study-back-body {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+div.sound-card > button.card-top-flip,
+.big-card > button.card-top-flip,
+div.fixed-card > button.card-top-flip,
+div.fixed-card.big-card > button.card-top-flip {
+  position: static;
+  display: block;
+  float: none;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  margin: 8px 0 0 auto;
+}
+div.fixed-card > .card-more { display: none; }
+
+div.fixed-card .card-header,
+div.fixed-card .card-scroll,
+div.fixed-card .card-scroll p {
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+#libraryList .reading-books,
+#panelLibrary .lib-grid,
+.lib-grid,
+.reading-books {
+  -webkit-align-items: flex-start;
+  align-items: flex-start;
+  overflow: visible;
+}
+button.library-card.reading-book,
+.reading-book-layout,
+.reading-book-details,
+.library-card,
+button.library-card {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+.note-card,
+button.note-card,
+.card-panel,
+.help-section,
+.sources-group,
+.sources-contact,
+.research-section,
+.grammar-group-intro {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  word-wrap: break-word;
+}
+textarea.field.note-body,
+textarea.backup-text {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  resize: none;
+}
+
+/* Calendar header and day cells follow their content. */
+.cal-page .cal-head {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  -webkit-align-items: flex-start;
+  align-items: flex-start;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+}
+.cal-page .cal-head h1 {
+  position: static;
+  -webkit-order: 0;
+  order: 0;
+  -webkit-flex: 1 1 50%;
+  flex: 1 1 50%;
+  margin: 5px 0 10px 4px;
+}
+.cal-page .cal-head .cal-streak {
+  position: static;
+  -webkit-order: 1;
+  order: 1;
+  -webkit-flex: 0 0 204px;
+  flex: 0 0 204px;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0 4px 0 0;
+}
+.cal-page .cal-head .notes-bar {
+  position: static;
+  -webkit-order: 2;
+  order: 2;
+  -webkit-flex: 0 0 100%;
+  flex: 0 0 100%;
+  width: 100%;
+  margin: 0;
+  padding-left: 1px;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+}
+body #panelCalendar .cal-page table .cal-day,
+body #panelCalendar .cal-page table .cal-day.cal-today {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  padding: 8px 0 7px 0;
+  overflow: visible;
+}
+body #panelCalendar .cal-page table .cal-day .cal-num {
+  position: static;
+  top: auto;
+  left: auto;
+  right: auto;
+  margin: 0;
+  padding: 0;
+  line-height: 24px;
+}
+body #panelCalendar .cal-page table .cal-empty {
+  height: auto;
+}
+.day-item {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+.day-item::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+.day-text {
+  min-height: 0;
+  word-wrap: break-word;
+}
+
+/* Leave room for the font's descenders without changing the visible spacing. */
+body div.fixed-card > .card-scroll { padding-bottom: 6px; }
+body div.fixed-card > button.card-top-flip,
+body div.fixed-card.big-card > button.card-top-flip,
+body div.fixed-card.study-big > button.card-top-flip { margin-top: 4px; }
+body #panelCalendar .cal-page table .cal-day { padding-bottom: 9px; }
+body #panelCalendar .cal-page table .cal-day.cal-today,
+body #panelCalendar .cal-page table .cal-day.cal-selected,
+body #panelCalendar .cal-page table .cal-day.cal-selected.cal-today { padding-top: 8px; padding-bottom: 9px; }
+body #panelCalendar .cal-page table .cal-day.cal-today .cal-num,
+body #panelCalendar .cal-page table .cal-day.cal-today.cal-selected .cal-num {
+  position: static; top: auto; left: auto; right: auto;
+  margin: 0; padding: 0; line-height: 24px;
+}
+
+/* v84: Verse Chests, Memorise, Notes folders. Boxes fit their text. */
+.vc-btn {
+  display: inline-block;
+  vertical-align: middle;
+  height: auto;
+  min-height: 0;
+  line-height: 1.35;
+  padding: 8px 12px;
+  margin: 4px 6px 4px 0;
+  font-size: 18px;
+  border: 2px solid #5BA4E5;
+  border-radius: 10px;
+  background: #111111;
+  color: #FFFFFF;
+  white-space: normal;
+  text-align: center;
+}
+.vc-btn.vc-primary { border-color: #FACC15; }
+.vc-btn.vc-danger { border-color: #E06452; }
+.vc-btn[disabled] { color: #777777; border-color: #333333; }
+.vc-btn.vc-current { border-color: #FACC15; }
+.vc-row { margin: 6px 0; }
+.vc-intro { color: #FFFFFF; font-size: 18px; line-height: 1.5; margin: 8px 0 12px 0; }
+.vc-form { margin: 8px 0 14px 0; }
+.vc-input { margin: 0 0 6px 0; }
+.vc-question { display: inline-block; margin: 4px 8px 4px 0; color: #FFFFFF; }
+.vc-chest, .vc-verse, button.vc-folder {
+  display: block;
+  width: 100%;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 0;
+  background: #111111;
+  border: 2px solid #3A3A3A;
+  border-left: 8px solid #E06452;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 0 0 12px 0;
+  color: #FFFFFF;
+  text-align: left;
+}
+.vc-verse { border-left-color: #5BA4E5; }
+button.vc-chest-open {
+  display: block;
+  width: 100%;
+  height: auto;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 4px 0 8px 0;
+  color: #FFFFFF;
+}
+.vc-chest-name { display: block; font-size: 24px; font-weight: bold; line-height: 1.35; }
+.vc-chest-count, .vc-folder-count { display: block; font-size: 17px; color: #FFFFFF; margin-top: 2px; }
+.vc-verse-ref { color: #FACC15; font-size: 20px; font-weight: bold; margin: 0 0 6px 0; }
+.vc-verse-text { display: block; color: #FFFFFF; font-size: 20px; line-height: 1.55; margin: 0 0 6px 0; }
+.vc-verse-level { color: #FFFFFF; font-size: 16px; margin: 0 0 4px 0; }
+.vc-grid { margin: 4px 0 12px 0; }
+.vc-choice { min-width: 3.2em; }
+button.vc-pick-verse {
+  display: block;
+  width: 100%;
+  height: auto;
+  text-align: left;
+  margin: 0 0 8px 0;
+  padding: 8px 10px;
+  border: 2px solid #3A3A3A;
+  background: #111111;
+  color: #FFFFFF;
+}
+.vc-pick-verse .vc-verse-ref { display: inline; margin-right: 8px; }
+.vc-pick-verse .vc-verse-text { display: inline; }
+.vc-level-label { display: inline-block; margin: 4px 8px; font-size: 20px; color: #FFFFFF; }
+.vc-mem-verse { font-size: 24px; line-height: 1.8; color: #FFFFFF; margin: 12px 0; }
+.vc-blank {
+  display: inline-block;
+  min-width: 2.4em;
+  border-bottom: 3px solid #FACC15;
+  line-height: 1.3;
+}
+.vc-filled { border-bottom: 3px solid #5BA4E5; }
+.vc-progress { font-size: 18px; color: #FFFFFF; margin: 8px 0; }
+.vc-bank { margin: 8px 0; }
+.vc-chip { border-color: #5BA4E5; font-size: 20px; }
+.vc-nav { margin-top: 14px; }
+@-webkit-keyframes vcShake {
+  0%, 100% { -webkit-transform: translateX(0); }
+  20% { -webkit-transform: translateX(-7px); }
+  40% { -webkit-transform: translateX(7px); }
+  60% { -webkit-transform: translateX(-5px); }
+  80% { -webkit-transform: translateX(5px); }
+}
+.vc-shake { -webkit-animation: vcShake 0.35s ease; }
+.bible-chests-row { text-align: center; padding: 6px 6px 0 6px; }
+.lib-tile.lib-chests { border-top-color: #E06452; border-color: #E06452; }
+.note-folders { margin: 4px 0 10px 0; }
+button.vc-folder { border-left-color: #5BA4E5; }
+.vc-folder-name { display: block; font-size: 22px; font-weight: bold; line-height: 1.35; }
+.vc-folder-title { color: #FFFFFF; font-size: 24px; margin: 8px 0; }
+.vc-move-open { font-size: 16px; margin: -6px 0 12px 0; }
+.vc-move-label { display: inline-block; margin: 4px 8px 4px 0; color: #FFFFFF; }
+.vc-note-folder { margin: 8px 0; }
+
+/* v84.1: small menu below the verse tapped in the Bible reader. */
+.reader-verse-menu {
+  display: inline-block;
+  vertical-align: top;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  margin: 0 0 14px 0;
+  padding: 8px 10px;
+  border: 2px solid #5BA4E5;
+  border-radius: 12px;
+  background: #000000;
+  color: #FFFFFF;
+  font-size: 18px;
+  line-height: 1.4;
+  word-wrap: break-word;
+}
+.reader-menu-title { margin: 2px 0 4px 0; color: #FACC15; font-size: 1em; font-weight: bold; }
+.reader-menu-status { margin: 4px 0 6px 0; color: #FFFFFF; font-size: 1em; }
+.reader-menu-row { margin: 0; }
+.reader-verse-menu .reader-menu-btn { font-size: 1em; max-width: 100%; -webkit-box-sizing: border-box; box-sizing: border-box; }
+.reader-menu-list { margin: 2px 0 4px 0; }
+.reader-verse-menu .reader-menu-choice { display: table; text-align: left; }
+.reader-verse-menu .vc-input { font-size: 1em; min-width: 240px; max-width: 100%; }
+.note-verse-link-box { margin: 8px 0 0 0; }
+.note-verse-ref { display: inline-block; color: #FACC15; font-size: 20px; font-weight: bold; margin: 4px 10px 4px 0; }
+.vc-btn.note-verse-link { font-size: 1em; border-color: #5BA4E5; color: #FACC15; text-decoration: underline; max-width: 100%; -webkit-box-sizing: border-box; box-sizing: border-box; text-align: left; }
+#notesList .note-verse-link { font-size: 17px; margin: -6px 6px 12px 0; }
+
+/* v84.1: all Library home tiles share the size of the largest content. */
+#libraryGrid > button.lib-tile,
+button.library-card.research-item,
+button.lib-tile.lib-sources {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  width: 48.5%;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+#libraryGrid > button.lib-tile {
+  -webkit-align-self: flex-start;
+  align-self: flex-start;
+  -webkit-flex: 0 0 48.5%;
+  flex: 0 0 48.5%;
+}

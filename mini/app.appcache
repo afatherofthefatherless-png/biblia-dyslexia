@@ -1,11 +1,11 @@
 CACHE MANIFEST
-# version 82.6
-# revision: remove storage test and clean retired data
+# version 85
+# revision: fitted cards, zoom off, Verse Chests, verse menu, and Notes folders
 
 CACHE:
 index.html
-style.css?v=82.6
-app.js?v=82.6
+style.css?v=85
+app.js?v=85
 apple-touch-icon-76x76.png
 fonts/OpenDyslexic-Regular.woff
 fonts/OpenDyslexic-Bold.woff
